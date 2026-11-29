@@ -1,0 +1,178 @@
+import * as THREE from 'three'
+import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
+import { VALVE_TIMING } from '../sim/engine'
+
+/* ---------------- materials (cloned per Part) ---------------- */
+export const M = {
+  steel: () => new THREE.MeshStandardMaterial({ color: '#b8bec6', metalness: 0.9, roughness: 0.28, emissive: '#000' }),
+  darkSteel: () => new THREE.MeshStandardMaterial({ color: '#5b6470', metalness: 0.85, roughness: 0.35, emissive: '#000' }),
+  alu: () => new THREE.MeshStandardMaterial({ color: '#c9ced6', metalness: 0.75, roughness: 0.42, emissive: '#000' }),
+  castAlu: () => new THREE.MeshStandardMaterial({ color: '#9aa3ad', metalness: 0.6, roughness: 0.6, emissive: '#000' }),
+  iron: () => new THREE.MeshStandardMaterial({ color: '#4b5058', metalness: 0.7, roughness: 0.55, emissive: '#000' }),
+  black: () => new THREE.MeshStandardMaterial({ color: '#1d2127', metalness: 0.3, roughness: 0.6, emissive: '#000' }),
+  rubber: () => new THREE.MeshStandardMaterial({ color: '#16181b', metalness: 0, roughness: 0.9, emissive: '#000' }),
+  copper: () => new THREE.MeshStandardMaterial({ color: '#b87333', metalness: 0.9, roughness: 0.35, emissive: '#000' }),
+  red: () => new THREE.MeshStandardMaterial({ color: '#b91c1c', metalness: 0.4, roughness: 0.4, emissive: '#000' }),
+  blue: () => new THREE.MeshStandardMaterial({ color: '#1e40af', metalness: 0.3, roughness: 0.5, emissive: '#000' }),
+  ceramic: () => new THREE.MeshStandardMaterial({ color: '#efeae0', metalness: 0, roughness: 0.4, emissive: '#000' }),
+  hotPipe: () => new THREE.MeshStandardMaterial({ color: '#6b4a3a', metalness: 0.8, roughness: 0.45, emissive: '#000' }),
+  paint: () => new THREE.MeshPhysicalMaterial({ color: '#27466e', metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#000' }),
+  glass: () => new THREE.MeshPhysicalMaterial({ color: '#9fc3e6', metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.32, emissive: '#000', side: THREE.DoubleSide }),
+  block: () => new THREE.MeshStandardMaterial({ color: '#8c96a3', metalness: 0.55, roughness: 0.55, transparent: true, opacity: 1, emissive: '#000', side: THREE.DoubleSide }),
+  interior: () => new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.1, roughness: 0.85, emissive: '#000' }),
+}
+
+/* ---------------- cam lobe ---------------- */
+/**
+ * Radial cam profile consistent with the valve-lift law:
+ * r(φ) = base + lift(u), where u maps the lobe's angular window
+ * (cycle duration / 2, because the cam turns at half speed).
+ * Nose points to −Y; axis is X.
+ */
+export function camLobeGeometry(base = 0.015, width = 0.016) {
+  const durationCam = (VALVE_TIMING.intakeClose - VALVE_TIMING.intakeOpen) / 2 // cam degrees
+  const half = (durationCam / 2) * (Math.PI / 180)
+  const shape = new THREE.Shape()
+  const N = 96
+  for (let i = 0; i <= N; i++) {
+    const phi = (i / N) * Math.PI * 2 - Math.PI // −π..π, 0 = nose
+    let lift = 0
+    if (Math.abs(phi) < half) {
+      const u = (phi + half) / (2 * half)
+      lift = VALVE_TIMING.maxLift * Math.sin(Math.PI * u) ** 2
+    }
+    const r = base + lift
+    // nose (phi=0) at −v
+    const u2 = r * Math.sin(phi)
+    const v2 = -r * Math.cos(phi)
+    if (i === 0) shape.moveTo(u2, v2)
+    else shape.lineTo(u2, v2)
+  }
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 4 })
+  g.translate(0, 0, -width / 2)
+  g.rotateY(Math.PI / 2) // extrusion axis → X
+  return g
+}
+
+/* ---------------- toothed sprocket ---------------- */
+export function sprocketGeometry(radius: number, teeth: number, width: number) {
+  const shape = new THREE.Shape()
+  const tooth = radius * 0.12
+  const steps = teeth * 4
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2
+    const r = i % 4 === 1 || i % 4 === 2 ? radius + tooth : radius
+    const x = r * Math.cos(a), y = r * Math.sin(a)
+    if (i === 0) shape.moveTo(x, y)
+    else shape.lineTo(x, y)
+  }
+  const hole = new THREE.Path()
+  hole.absarc(0, 0, radius * 0.35, 0, Math.PI * 2, true)
+  shape.holes.push(hole)
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false })
+  g.translate(0, 0, -width / 2)
+  g.rotateY(Math.PI / 2)
+  return g
+}
+
+/* ---------------- tyre (lathe) ---------------- */
+export function tyreGeometry(R = 0.32, w = 0.215, rimR = 0.215) {
+  const pts: THREE.Vector2[] = []
+  const hw = w / 2
+  const sidewall = R - rimR
+  const prof: [number, number][] = [
+    [rimR, -hw * 0.9], [rimR + sidewall * 0.35, -hw], [R - 0.03, -hw * 0.98], [R - 0.008, -hw * 0.85],
+    [R, -hw * 0.6], [R, hw * 0.6], [R - 0.008, hw * 0.85], [R - 0.03, hw * 0.98], [rimR + sidewall * 0.35, hw], [rimR, hw * 0.9],
+  ]
+  prof.forEach(([r, y]) => pts.push(new THREE.Vector2(r, y)))
+  const g = new THREE.LatheGeometry(pts, 64)
+  g.rotateX(Math.PI / 2) // axis Y → Z
+  return g
+}
+
+/* ---------------- coil spring ---------------- */
+export function coilGeometry(radius: number, height: number, turns: number, wire: number) {
+  const pts: THREE.Vector3[] = []
+  const N = turns * 24
+  for (let i = 0; i <= N; i++) {
+    const tt = i / N, a = tt * turns * Math.PI * 2
+    pts.push(new THREE.Vector3(radius * Math.cos(a), tt * height, radius * Math.sin(a)))
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N, wire, 6, false)
+}
+
+/* ---------------- car body (procedural placeholder) ---------------- */
+export const CAR = {
+  length: 4.45, width: 1.8, wheelbase: 2.65, frontAxleX: 1.3, rearAxleX: -1.35,
+  wheelR: 0.32, trackHalf: 0.78, rideY: 0.32,
+}
+
+function lowerProfile(): THREE.Shape {
+  const s = new THREE.Shape()
+  s.moveTo(-2.18, 0.34)
+  s.lineTo(2.12, 0.34)
+  s.quadraticCurveTo(2.24, 0.36, 2.24, 0.5)
+  s.quadraticCurveTo(2.25, 0.7, 2.06, 0.8)
+  s.quadraticCurveTo(1.5, 0.9, 0.78, 0.97)
+  s.lineTo(-1.82, 1.0)
+  s.quadraticCurveTo(-2.1, 1.0, -2.2, 0.92)
+  s.quadraticCurveTo(-2.26, 0.6, -2.18, 0.34)
+  return s
+}
+
+function greenhouseProfile(): THREE.Shape {
+  const s = new THREE.Shape()
+  s.moveTo(0.8, 0.965)
+  s.quadraticCurveTo(0.35, 1.28, 0.05, 1.41)
+  s.quadraticCurveTo(-0.5, 1.46, -1.05, 1.41)
+  s.quadraticCurveTo(-1.5, 1.28, -1.86, 0.995)
+  s.lineTo(0.8, 0.965)
+  return s
+}
+
+export function bodyGeometry(): THREE.BufferGeometry {
+  const bevel = 0.07
+  const depth = CAR.width - 2 * bevel
+  const g = new THREE.ExtrudeGeometry(lowerProfile(), {
+    depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: 0.05, bevelSegments: 4, curveSegments: 24,
+  })
+  g.translate(0, 0, -depth / 2)
+  // carve wheel wells with CSG
+  const ev = new Evaluator()
+  ev.attributes = ['position', 'normal']
+  const mat = new THREE.MeshStandardMaterial()
+  g.deleteAttribute('uv')
+  let result = new Brush(g, mat)
+  for (const x of [CAR.frontAxleX, CAR.rearAxleX]) {
+    for (const side of [-1, 1]) {
+      const cyl = new THREE.CylinderGeometry(0.4, 0.4, 0.42, 40)
+      cyl.deleteAttribute('uv')
+      cyl.rotateX(Math.PI / 2)
+      const b = new Brush(cyl, mat)
+      b.position.set(x, CAR.rideY, side * (CAR.width / 2 - 0.12))
+      b.updateMatrixWorld()
+      result = ev.evaluate(result, b, SUBTRACTION)
+    }
+  }
+  const out = result.geometry
+  out.computeVertexNormals()
+  return out
+}
+
+export function greenhouseGeometry(): THREE.BufferGeometry {
+  const w = 1.42
+  const g = new THREE.ExtrudeGeometry(greenhouseProfile(), {
+    depth: w, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 3, curveSegments: 20,
+  })
+  g.translate(0, 0, -w / 2)
+  return g
+}
+
+export const ENGINE_POS: [number, number, number] = [1.5, 0.4, 0]
+export const ENGINE_ROT: [number, number, number] = [0, Math.PI / 2, 0]
+
+/* ---------------- misc ---------------- */
+export function tube(points: [number, number, number][], radius: number, segments = 48) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)))
+  return new THREE.TubeGeometry(curve, segments, radius, 12, false)
+}
