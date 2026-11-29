@@ -16,7 +16,7 @@ export interface VehicleProfile {
   id: string
   kind: 'vehicle'
   /** Must match a scene the lab can draw. Only one layout exists so far. */
-  layout: 'fwd-transverse-i4-manual5'
+  layout: 'fwd-transverse-i4-manual'
   name: L10n
   short: L10n
   /** false = generic teaching values, not a real product. */
@@ -37,10 +37,18 @@ export interface VehicleProfile {
     idleRpm: Sourced<number>
     redline: Sourced<number>
     fuelSystem: Sourced<L10n>
+    aspiration: 'na' | 'turbo'
+    /** turbocharged engines only */
+    turbo?: {
+      maxBoostBar: Sourced<number> // gauge pressure at full boost
+      spoolStartRpm: Sourced<number> // boost starts building
+      fullBoostRpm: Sourced<number> // full boost available (start of torque plateau)
+      lagSeconds: Sourced<number> // first-order time constant of boost build-up
+    }
   }
   transmission: {
-    /** forward ratios, 1st..5th */
-    gears: Sourced<[number, number, number, number, number]>
+    /** forward ratios, 1st..5th or 1st..6th */
+    gears: Sourced<number[]>
     reverse: Sourced<number>
     finalDrive: Sourced<number>
   }

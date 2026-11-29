@@ -18,7 +18,9 @@ export const SPEC = {
   litresPerCyl: r2((Math.PI / 4) * E.bore.v ** 2 * E.stroke.v * 1000, 2),
   litres: r2((Math.PI / 4) * E.bore.v ** 2 * E.stroke.v * 4 * 1000, 1),
   cr: r2(E.compressionRatio.v, 1),
-  gear: (n: 1 | 2 | 3 | 4 | 5) => r2(T.gears.v[n - 1], 3),
+  gear: (n: number) => r2(T.gears.v[n - 1], 3),
+  gears: T.gears.v.length,
+  turbo: E.aspiration === 'turbo',
   reverse: r2(T.reverse.v, 3),
   finalDrive: r2(T.finalDrive.v, 3),
   /** status word for gear-ratio data */

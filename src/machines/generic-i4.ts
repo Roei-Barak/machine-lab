@@ -6,7 +6,7 @@ const ILL = { he: 'ערך לימודי טיפוסי, לא של רכב מסוים
 export const GENERIC_I4: VehicleProfile = {
   id: 'generic-i4',
   kind: 'vehicle',
-  layout: 'fwd-transverse-i4-manual5',
+  layout: 'fwd-transverse-i4-manual',
   name: { he: 'רכב לימודי · 2.0 ל׳ 4 בטור · ידני 5', en: 'Teaching car · 2.0 L I4 · 5-speed manual' },
   short: { he: 'רכב לימודי 2.0', en: 'Teaching car 2.0' },
   real: false,
@@ -24,6 +24,7 @@ export const GENERIC_I4: VehicleProfile = {
     torqueCurve: est([[0, 0], [600, 120], [1000, 150], [2000, 175], [3000, 190], [4500, 200], [5500, 192], [6500, 170], [7000, 0]], ILL),
     idleRpm: est(800, ILL),
     redline: est(6500, ILL),
+    aspiration: 'na',
     fuelSystem: est({ he: 'הזרקה לסעפת', en: 'Port fuel injection' }, ILL),
   },
   transmission: {

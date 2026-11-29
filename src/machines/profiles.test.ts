@@ -79,3 +79,33 @@ describe('academy content', () => {
     expect(A.QUIZ.every((q) => q.correct >= 0 && q.correct < q.options.length)).toBe(true)
   })
 })
+
+import { SUZUKI_VITARA_K14C as V } from './suzuki-vitara-k14c'
+describe('Suzuki Vitara 1.4 turbo — numbers reproduce the brochure', () => {
+  it('bore × stroke → 1,373 cm³', () => {
+    expect(Math.round((Math.PI / 4) * V.engine.bore.v ** 2 * V.engine.stroke.v * 4 * 1e6)).toBe(1373)
+  })
+  it('220 N·m plateau 1,500–4,000 and 103 kW at 5,500', () => {
+    for (const r of [1500, 2500, 4000]) expect(interpCurve(V.engine.torqueCurve.v, r)).toBeCloseTo(220, 0)
+    expect((interpCurve(V.engine.torqueCurve.v, 5500) * 5500 * 2 * Math.PI) / 60 / 1000).toBeCloseTo(103, 0)
+  })
+  it('six forward gears, turbo declared', () => {
+    expect(V.transmission.gears.v).toHaveLength(6)
+    expect(V.engine.aspiration).toBe('turbo')
+    expect(V.engine.turbo).toBeDefined()
+  })
+  it('drag-limited top speed near the ~200 km/h commonly quoted', () => {
+    const r = V.chassis.wheelRadius.v, fd = V.transmission.finalDrive.v
+    let best = 0
+    for (const g of V.transmission.gears.v) {
+      const i = g * fd
+      for (let v = 10; v < 80; v += 0.1) {
+        const rpm = (v / r) * i * 60 / (2 * Math.PI)
+        const drive = (interpCurve(V.engine.torqueCurve.v, rpm) * i * V.chassis.driveEfficiency.v) / r
+        if (drive >= V.chassis.crr.v * V.chassis.mass.v * 9.81 + 0.6 * V.chassis.cdA.v * v * v) best = Math.max(best, v)
+      }
+    }
+    expect(best * 3.6).toBeGreaterThan(185)
+    expect(best * 3.6).toBeLessThan(215)
+  })
+})

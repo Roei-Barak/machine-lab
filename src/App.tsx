@@ -2,7 +2,7 @@ import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from '
 import { useShallow } from 'zustand/react/shallow'
 import { useStore, keysHeld, FLOW_KEYS } from './state/store'
 import { DEMOS, genericDemo } from './content/demos'
-import type { Gear } from './sim/drivetrain'
+import { N_GEARS, type Gear } from './sim/drivetrain'
 import { t } from './content/i18n'
 import { COMPONENT_BY_TYPE, typeOf, instanceLabel } from './content/catalog'
 import type { StrKey } from './content/i18n'
@@ -155,7 +155,7 @@ function useKeyboard() {
       const s = useStore.getState()
       if (drive()) {
         if (setKey(e, true)) { e.preventDefault(); return }
-        if (/^[1-5]$/.test(e.key)) { s.shift(Number(e.key) as Gear); return }
+        if (/^[1-9]$/.test(e.key) && Number(e.key) <= N_GEARS) { s.shift(Number(e.key) as Gear); return }
         if (e.key === 'n' || e.key === 'N') { s.shift(0); return }
         if (e.key === 'r' || e.key === 'R') { s.shift(-1); return }
       }

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useStore, kin } from '../state/store'
 import { Part } from './Part'
 import { M, sprocketGeometry } from './geom'
-import { GEAR_RATIOS, FINAL_DRIVE } from '../sim/drivetrain'
+import { GEAR_RATIOS, FINAL_DRIVE, N_GEARS, FORWARD_GEARS } from '../sim/drivetrain'
 
 /* ---------------- layout in car frame (metres). Shafts run along Z. ----------------
    Positive angular speed = rotation about world −Z (same convention as crankshaft & rolling wheels). */
@@ -16,15 +16,17 @@ const A_OD = OUT.distanceTo(DIFF)
 export const R_PINION = A_OD / (1 + FINAL_DRIVE)
 export const R_RING = A_OD - R_PINION
 export const Z_PINION = -0.36
-const SLOT0 = -0.395, SLOT_STEP = -0.031
+const SLOT0 = -0.395, SLOT_STEP = N_GEARS === 6 ? -0.026 : -0.031
 export const slotZ = (k: number) => SLOT0 + SLOT_STEP * k
 /** slot of each gear: 1,2,3,4,5,R and of each synchro */
-export const GEAR_SLOT: Record<string, number> = { '1': 0, '2': 2, '3': 3, '4': 5, '5': 6, '-1': 8 }
-const SYNC = [
-  { slot: 1, lo: 1, hi: 2 },
-  { slot: 4, lo: 3, hi: 4 },
-  { slot: 7, lo: 5, hi: -1 },
-]
+export const GEAR_SLOT: Record<string, number> = N_GEARS === 6
+  ? { '1': 0, '2': 2, '3': 3, '4': 5, '5': 6, '6': 8, '-1': 10 }
+  : { '1': 0, '2': 2, '3': 3, '4': 5, '5': 6, '-1': 8 }
+/** 5-speed: 5th shares its synchro with reverse. 6-speed: 5/6 share one, reverse has its own. */
+const SYNC = N_GEARS === 6
+  ? [{ slot: 1, lo: 1, hi: 2 }, { slot: 4, lo: 3, hi: 4 }, { slot: 7, lo: 5, hi: 6 }, { slot: 9, lo: 99, hi: -1 }]
+  : [{ slot: 1, lo: 1, hi: 2 }, { slot: 4, lo: 3, hi: 4 }, { slot: 7, lo: 5, hi: -1 }]
+export const GEAR_OIL_SLOTS = Object.values(GEAR_SLOT)
 const ratioOf = (g: number) => (g === -1 ? -GEAR_RATIOS[0] : GEAR_RATIOS[g])
 const teethFor = (r: number) => Math.max(9, Math.round(r * 620))
 
@@ -93,7 +95,7 @@ function GearSet() {
   const idler = useRef<THREE.Group>(null)
   const revOut = useRef<THREE.Group>(null)
   const outShaft = useRef<THREE.Group>(null)
-  const pairs = useMemo(() => [1, 2, 3, 4, 5].map((g) => {
+  const pairs = useMemo(() => FORWARD_GEARS.map((g) => {
     const i = ratioOf(g)
     const rIn = A_IO / (1 + i), rOut = (A_IO * i) / (1 + i)
     return { g, i, rIn, rOut, z: slotZ(GEAR_SLOT[g]), gIn: sprocketGeometry(rIn, teethFor(rIn), 0.016), gOut: sprocketGeometry(rOut, teethFor(rOut), 0.016) }
@@ -122,7 +124,7 @@ function GearSet() {
     if (idler.current) idler.current.rotation.x = (-kin.inputA * R_RA) / R_RI
     if (revOut.current) revOut.current.rotation.x = st.gear === -1 ? kin.outputA : (kin.inputA * R_RA) / R_RB
     const onR = st.gear === -1 && kin.powerOn
-    outMats[5].emissive.copy(onR ? ENGAGED : BLACK).multiplyScalar(onR ? 0.5 : 0)
+    outMats[pairs.length].emissive.copy(onR ? ENGAGED : BLACK).multiplyScalar(onR ? 0.5 : 0)
     revInMat.emissive.copy(onR ? ENGAGED : BLACK).multiplyScalar(onR ? 0.5 : 0)
   })
   return (
@@ -147,7 +149,7 @@ function GearSet() {
           </group>
         ))}
         <group ref={revOut} position={[lx(rev.z), 0, 0]}>
-          <mesh geometry={rev.b} material={outMats[5]} userData={{ selfLit: true }} />
+          <mesh geometry={rev.b} material={outMats[pairs.length]} userData={{ selfLit: true }} />
         </group>
       </Axis>
       {/* reverse idler (flips the direction) */}
@@ -162,7 +164,7 @@ function GearSet() {
 
 function Synchronizers() {
   const refs = useRef<(THREE.Group | null)[]>([])
-  const offs = useRef([0, 0, 0])
+  const offs = useRef(SYNC.map(() => 0))
   const mats = useMemo(() => SYNC.map(() => M.alu()), [])
   useFrame((_, dt) => {
     const g = useStore.getState().gear

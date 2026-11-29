@@ -3,8 +3,9 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore, kin, type AppState, type FlowKey } from '../state/store'
 import { explodeState } from './Part'
-import { CYL_X, intakePath, exhaustPath } from './Engine'
-import { powerPath, IN, OUT, DIFF, slotZ } from './Transaxle'
+import { CYL_X, intakePath, exhaustPath, CHARGE_PIPE } from './Engine'
+import { SPEC } from '../machines/spec'
+import { powerPath, IN, OUT, DIFF, slotZ, GEAR_OIL_SLOTS } from './Transaxle'
 import { AC_HIGH, AC_LOW } from './Climate'
 import { acCompressorOn } from '../state/store'
 import { ENGINE_POS } from './geom'
@@ -100,8 +101,12 @@ function Stream({ paths, flow, perPath, size, speed, weight, color }: StreamProp
 
 /* ---------------- path definitions (car frame) ---------------- */
 const EXHAUST_TAIL: P3[] = [[1.715, 0.3, 0], [1.6, 0.2, 0.05], [1.1, 0.19, 0.15], [0.3, 0.2, 0.25], [-1.4, 0.22, 0.3], [-2.28, 0.25, 0.36], [-2.7, 0.3, 0.4]]
-const exhaustPaths: P3[][] = CYL_X.map((x) => [...exhaustPath(x).map(EV), ...EXHAUST_TAIL])
-const intakePaths: P3[][] = CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.0, 0.78, 0.3], [1.55, 0.84, 0.28], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
+const TURBINE: P3[] = SPEC.turbo ? [E(0, -0.12, 0.235), E(-0.02, -0.12, 0.25)] : []
+const exhaustPaths: P3[][] = CYL_X.map((x) => [...exhaustPath(x).map(EV), ...TURBINE, ...EXHAUST_TAIL])
+const intakePaths: P3[][] = SPEC.turbo
+  // turbo: airbox → compressor → charge pipe → plenum → runners
+  ? CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.05, 0.5, 0.25], E(0.17, -0.12, 0.235), ...CHARGE_PIPE.map(([a, b, c]) => E(a, b, c)), ...intakePath(x).map(EV)])
+  : CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.0, 0.78, 0.3], [1.55, 0.84, 0.28], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
 const fuelPaths: P3[][] = CYL_X.map((x) => [[-0.92, 0.3, -0.15], [-0.7, 0.22, -0.32], [1.0, 0.22, -0.36], [1.25, 0.6, -0.32], E(-0.25, 0.31, -0.146), E(x, 0.31, -0.146), E(x, 0.27, -0.12)])
 const oilPaths: P3[][] = [
   // pickup → pump → filter → main gallery → main bearings → crank → back to sump
@@ -118,7 +123,7 @@ const coolantRadiator: P3[][] = [[
 ]]
 
 /* gear oil: splash loops thrown up by the gears from the oil in the bottom of the case */
-const gearOilPaths: P3[][] = [0, 2, 3, 5, 6, 8].map((k) => {
+const gearOilPaths: P3[][] = GEAR_OIL_SLOTS.map((k) => {
   const z = slotZ(k)
   return [[1.47, 0.28, z], [OUT.x - 0.05, OUT.y + 0.02, z], [OUT.x, OUT.y + 0.09, z + 0.004], [IN.x, IN.y + 0.07, z], [IN.x + 0.06, IN.y - 0.02, z], [1.52, 0.29, z], [1.47, 0.28, z]] as P3[]
 }).concat([[[DIFF.x, DIFF.y - 0.11, -0.43], [DIFF.x - 0.09, DIFF.y, -0.43], [DIFF.x, DIFF.y + 0.1, -0.4], [DIFF.x + 0.09, DIFF.y + 0.02, -0.45], [DIFF.x, DIFF.y - 0.11, -0.43]]])

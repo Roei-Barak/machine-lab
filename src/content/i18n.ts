@@ -159,7 +159,7 @@ const S = {
   needClutch: { he: 'לחצו על המצמד (C או הכפתור) לפני החלפת הילוך – אחרת הגלגלים "חורקים". אחורי רק בעצירה.', en: 'Press the clutch (C or the button) before shifting – otherwise it grinds. Reverse only when stopped.' },
   stalled: { he: 'המנוע כבה! המהירות ירדה מתחת לסל״ד הסרק כשהמצמד נעול. התניעו מחדש ולחצו מצמד כשעוצרים.', en: 'Stalled! Speed dropped below idle with the clutch locked. Restart and press the clutch when stopping.' },
   started: { he: 'המנוע הותנע.', en: 'Engine started.' },
-  driveKeys: { he: 'W/↑ גז · S/↓ בלם · A D/← → היגוי · C מצמד · 1–5 הילוך · N סרק · R אחורי', en: 'W/↑ throttle · S/↓ brake · A D/← → steer · C clutch · 1–5 gear · N neutral · R reverse' },
+  driveKeys: { he: `W/↑ גז · S/↓ בלם · A D/← → היגוי · C מצמד · 1–${SPEC.gears} הילוך · N סרק · R אחורי`, en: `W/↑ throttle · S/↓ brake · A D/← → steer · C clutch · 1–${SPEC.gears} gear · N neutral · R reverse` },
   demo: { he: '▶ הדגמה מקרוב', en: '▶ Close-up demo' },
   stopDemo: { he: '■ עצור הדגמה', en: '■ Stop demo' },
   links: { he: 'צפייה והעמקה', en: 'Watch & read more' },

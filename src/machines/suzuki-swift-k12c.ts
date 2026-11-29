@@ -21,7 +21,7 @@ const NOTE_EST = { he: 'לא פורסם על ידי היצרן; ערך טיפו�
 export const SUZUKI_SWIFT_K12C: VehicleProfile = {
   id: 'suzuki-swift-12-5mt',
   kind: 'vehicle',
-  layout: 'fwd-transverse-i4-manual5',
+  layout: 'fwd-transverse-i4-manual',
   name: { he: 'סוזוקי סוויפט 1.2 Dualjet · ידני 5 (2017)', en: 'Suzuki Swift 1.2 Dualjet · 5MT (2017)' },
   short: { he: 'סוזוקי סוויפט 1.2', en: 'Suzuki Swift 1.2' },
   real: true,
@@ -45,6 +45,7 @@ export const SUZUKI_SWIFT_K12C: VehicleProfile = {
     ),
     idleRpm: est(800, NOTE_EST),
     redline: est(6500, NOTE_EST),
+    aspiration: 'na',
     fuelSystem: pub({ he: 'הזרקה רב-נקודתית (Dualjet: 2 מזרקים לצילינדר)', en: 'Multipoint injection (Dualjet: 2 injectors per cylinder)' }, AU),
   },
   transmission: {

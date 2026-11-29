@@ -1,9 +1,9 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useStore, kin, setPedalHold, setSteerSelfCenter } from '../state/store'
 import { t } from '../content/i18n'
-import { radToRpm, thermostatOpening, oilPressure, VEHICLE, type Gear } from '../sim/drivetrain'
+import { radToRpm, thermostatOpening, oilPressure, VEHICLE, FORWARD_GEARS, TURBO, boostBar, type Gear } from '../sim/drivetrain'
 
-const GEARS_MANUAL: { g: Gear; label: string }[] = [{ g: -1, label: 'R' }, { g: 0, label: 'N' }, { g: 1, label: '1' }, { g: 2, label: '2' }, { g: 3, label: '3' }, { g: 4, label: '4' }, { g: 5, label: '5' }]
+const GEARS_MANUAL: { g: Gear; label: string }[] = [{ g: -1, label: 'R' }, { g: 0, label: 'N' }, ...FORWARD_GEARS.map((g) => ({ g, label: String(g) }))]
 
 function Hold({ label, onDown, onUp, className }: { label: string; onDown: () => void; onUp: () => void; className: string }) {
   return (
@@ -131,6 +131,7 @@ export function DriveReadouts() {
         <Row k={t('wheelTorque', lang)} v={d.wheelTorque.toFixed(0)} u="N·m" />
         <Row k={t('power', lang)} v={kw.toFixed(1)} u="kW" />
         <Row k={t('speed', lang)} v={kmh.toFixed(1)} u={t('kmh', lang)} />
+        {TURBO && <BoostBar b={d.boost} rpm={rpm} lang={lang} />}
       </div>
       <div className="min-w-56 rounded-lg border border-ink-700 bg-ink-850 p-2">
         <div className="mb-1 flex items-center justify-between"><span className="badge-calc">{t('calculated', lang)}</span><span className="text-[10px] text-slate-500">{t('wheelRpm', lang)}</span></div>
@@ -148,6 +149,20 @@ export function DriveReadouts() {
         <Row k={t('oilP', lang)} v={oilPressure(rpm, d.running).toFixed(1)} u="bar" />
         <div className="mt-1 max-w-56 text-[10px] leading-tight text-slate-500">{t('illustrativeModel', lang)}</div>
       </div>
+    </div>
+  )
+}
+
+function BoostBar({ b, rpm, lang }: { b: number; rpm: number; lang: string }) {
+  const bar = boostBar(b, rpm)
+  const max = TURBO?.maxBoostBar ?? 1
+  return (
+    <div className="mt-1 text-[11.5px]">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-slate-400">{lang === 'he' ? 'לחץ טורבו' : 'Turbo boost'} <span className="badge-ill">{lang === 'he' ? 'להמחשה' : 'illustrative'}</span></span>
+        <span className="font-mono text-sky-300" dir="ltr">+{bar.toFixed(2)} <span className="text-slate-500">bar</span></span>
+      </div>
+      <div className="mt-0.5 h-1.5 overflow-hidden rounded bg-ink-700" dir="ltr"><div className="h-full bg-sky-400 transition-[width] duration-100" style={{ width: `${Math.min(100, (bar / max) * 100)}%` }} /></div>
     </div>
   )
 }

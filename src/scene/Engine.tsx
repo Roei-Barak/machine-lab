@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { useStore } from '../state/store'
+import { SPEC } from '../machines/spec'
+import { spool } from '../sim/drivetrain'
 import { Part, Explode, explodeState } from './Part'
 import { M, camLobeGeometry, sprocketGeometry, coilGeometry, tube } from './geom'
 import {
@@ -477,6 +479,51 @@ function FlowParticles() {
 }
 
 /* ------------------------------------------------------------------ */
+
+/* ---------------- turbocharger (turbo profiles only) ----------------
+   Exhaust spins the turbine (hot side); a shared shaft spins the compressor (cold side),
+   which pushes air through the charge pipe into the intake plenum. */
+export const TURBO_C = { turbine: [0, -0.12, 0.235] as const, compressor: [0.105, -0.12, 0.235] as const }
+export const CHARGE_PIPE: [number, number, number][] = [[0.105, -0.12, 0.235], [0.2, -0.06, 0.27], [0.27, 0.12, 0.22], [0.28, 0.33, 0.05], [0.26, 0.37, -0.12], [0.215, 0.36, -0.215]]
+function Turbocharger() {
+  const shaft = useRef<THREE.Group>(null)
+  const mats = useMemo(() => ({ hot: M.hotPipe(), cold: M.castAlu(), wheelHot: M.darkSteel(), wheelCold: M.alu() }), [])
+  const pipe = useMemo(() => tube(CHARGE_PIPE, 0.022, 40), [])
+  const wheel = (mat: THREE.Material, r: number) => (
+    <group>
+      <mesh rotation={[0, 0, Math.PI / 2]} material={mat}><cylinderGeometry args={[r * 0.35, r * 0.6, 0.03, 16]} /></mesh>
+      {Array.from({ length: 10 }, (_, k) => (
+        <mesh key={k} rotation={[(k * Math.PI) / 5, 0, 0]} position={[0, 0, 0]} material={mat}>
+          <boxGeometry args={[0.026, r * 2, 0.0025]} />
+        </mesh>
+      ))}
+    </group>
+  )
+  useFrame((_, dt) => {
+    const st = useStore.getState()
+    const b = st.mode === 'drive' ? (st.drive.running ? st.drive.boost * spool(st.drive.engineW * 9.549) : 0) : (st.running ? 0.25 * st.speedFactor : 0)
+    const hot = Math.min(1, b * 1.2)
+    mats.hot.emissive.set('#ff5a1a').multiplyScalar(hot * 0.35)
+    // real turbos spin at 100k+ rpm; shown slowed down so the wheel stays visible
+    if (shaft.current) shaft.current.rotation.x += dt * (2 + 40 * b) * Math.max(st.timeScale, 0.05) * 6
+  })
+  const [tx, ty, tz] = TURBO_C.turbine, [cx] = TURBO_C.compressor
+  return (
+    <Part id="turbocharger:0" inEngine explode={[0.1, -0.05, 0.25]} label={{ at: [0.05, -0.2, 0.32], view: 'engine' }}>
+      {/* housings: open-faced so the wheels show */}
+      <mesh position={[tx, ty, tz]} rotation={[0, 0, Math.PI / 2]} material={mats.hot}><torusGeometry args={[0.04, 0.02, 12, 32, Math.PI * 1.6]} /></mesh>
+      <mesh position={[cx, ty, tz]} rotation={[0, 0, Math.PI / 2]} material={mats.cold}><torusGeometry args={[0.045, 0.022, 12, 32, Math.PI * 1.6]} /></mesh>
+      <mesh position={[(tx + cx) / 2, ty, tz]} rotation={[0, 0, Math.PI / 2]} material={mats.cold}><cylinderGeometry args={[0.022, 0.022, 0.05, 20]} /></mesh>
+      <group ref={shaft} position={[0, ty, tz]}>
+        <mesh position={[(tx + cx) / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.wheelHot}><cylinderGeometry args={[0.005, 0.005, cx - tx + 0.03, 8]} /></mesh>
+        <group position={[tx, 0, 0]}>{wheel(mats.wheelHot, 0.03)}</group>
+        <group position={[cx, 0, 0]}>{wheel(mats.wheelCold, 0.034)}</group>
+      </group>
+      <mesh geometry={pipe} material={mats.cold} />
+    </Part>
+  )
+}
+
 export function Engine() {
   return (
     <group>
@@ -501,6 +548,7 @@ export function Engine() {
       <ThrottleBody />
       {[1, 2, 3, 4].map((c) => <Injector key={c} cyl={c} />)}
       <ExhaustManifold />
+      {SPEC.turbo && <Turbocharger />}
       <CoolingParts />
       {/* rotating assembly drops out of the block in exploded view */}
       <Explode offset={[0, -0.3, 0]}>

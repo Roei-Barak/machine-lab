@@ -39,12 +39,17 @@ function rows(): { title: L10n; rows: Row[] }[] {
         { label: { he: 'סל״ד סרק', en: 'Idle rpm' }, f: E.idleRpm, fmt: (v: number) => String(v) },
         { label: { he: 'סל״ד מרבי', en: 'Redline' }, f: E.redline, fmt: (v: number) => v.toLocaleString('en-US') },
         { label: { he: 'הזנת דלק', en: 'Fuel system' }, f: E.fuelSystem, fmt: () => '' },
+        ...(E.turbo ? [
+          { label: { he: 'לחץ טורבו מרבי', en: 'Max boost' }, f: E.turbo.maxBoostBar, fmt: (v: number) => `${v} bar` } as Row,
+          { label: { he: 'בוסט מלא החל מ-', en: 'Full boost from' }, f: E.turbo.fullBoostRpm, fmt: (v: number) => `${v.toLocaleString('en-US')} rpm` } as Row,
+          { label: { he: 'השהיית טורבו (קבוע זמן)', en: 'Turbo lag (time constant)' }, f: E.turbo.lagSeconds, fmt: (v: number) => `${v} s` } as Row,
+        ] : []),
       ],
     },
     {
       title: { he: 'תמסורת', en: 'Transmission' },
       rows: [
-        { label: { he: 'יחסי הילוכים 1–5', en: 'Gear ratios 1–5' }, f: T.gears, fmt: (v: number[]) => v.map(n(3)).join(' · ') },
+        { label: { he: `יחסי הילוכים 1–${T.gears.v.length}`, en: `Gear ratios 1–${T.gears.v.length}` }, f: T.gears, fmt: (v: number[]) => v.map(n(3)).join(' · ') },
         { label: { he: 'אחורי', en: 'Reverse' }, f: T.reverse, fmt: n(3) },
         { label: { he: 'יחס סופי', en: 'Final drive' }, f: T.finalDrive, fmt: n(3) },
       ],

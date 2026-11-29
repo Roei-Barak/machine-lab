@@ -38,7 +38,10 @@ export const VEHICLE = {
 /** 5-speed manual ratios from the profile. Index 0 = reverse (negative), 1..5 = forward. */
 export const GEAR_RATIOS = [-T.reverse.v, ...T.gears.v] as const
 export const FINAL_DRIVE = T.finalDrive.v
-export type Gear = -1 | 0 | 1 | 2 | 3 | 4 | 5 // -1 = R, 0 = N
+export type Gear = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 // -1 = R, 0 = N
+/** Number of forward gears of the active profile (5 or 6). */
+export const N_GEARS = T.gears.v.length as 5 | 6
+export const FORWARD_GEARS = Array.from({ length: N_GEARS }, (_, i) => (i + 1) as Gear)
 
 export function gearRatio(g: Gear): number {
   if (g === 0) return 0
@@ -69,13 +72,37 @@ export function interpCurve(pts: readonly (readonly [number, number])[], rpm: nu
 export const engineDrag = (rpm: number) => (rpm > 0 ? 12 + rpm * 0.004 : 0)
 
 /** Net engine torque for throttle 0..1. Idle governor keeps idle when running. */
-export function engineTorque(rpm: number, throttle: number, running: boolean): number {
+/* ---------------- turbocharger (illustrative lag model) ----------------
+   The published full-load curve is the steady state WITH boost. Without boost the engine
+   breathes at ~1 atm, so its torque is roughly T_full / (1 + p_boost). Boost b (0..1) builds
+   with a first-order lag, so stamping on the throttle gives atmospheric torque first ("turbo lag"). */
+const TB = E.aspiration === 'turbo' ? E.turbo : undefined
+export const TURBO = TB ? {
+  maxBoostBar: TB.maxBoostBar.v, spoolStart: TB.spoolStartRpm.v, fullBoost: TB.fullBoostRpm.v, lag: TB.lagSeconds.v,
+} : null
+/** 0..1: how much of full boost the turbine can make at this rpm. */
+export function spool(rpm: number): number {
+  if (!TURBO) return 0
+  return Math.max(0, Math.min(1, (rpm - TURBO.spoolStart) / (TURBO.fullBoost - TURBO.spoolStart)))
+}
+/** Boost pressure (bar gauge) for boost state b at rpm. */
+export const boostBar = (b: number, rpm: number) => (TURBO ? b * TURBO.maxBoostBar * spool(rpm) : 0)
+/** Advance boost state b toward the throttle-commanded target. */
+export function stepBoost(b: number, throttle: number, dt: number): number {
+  if (!TURBO) return 0
+  return b + (throttle - b) * Math.min(1, dt / TURBO.lag)
+}
+
+export function engineTorque(rpm: number, throttle: number, running: boolean, boost = 1): number {
   if (!running) return -engineDrag(rpm)
   if (rpm >= VEHICLE.redline) return -engineDrag(rpm) // fuel cut
   // idle governor: adds just enough throttle to hold idle
   const gov = rpm < VEHICLE.idleRpm + 50 ? Math.min(0.25, (VEHICLE.idleRpm + 50 - rpm) / 400) : 0
   const thr = Math.max(throttle, gov)
-  return thr * fullLoadTorque(rpm) - (1 - thr) * engineDrag(rpm)
+  const full = fullLoadTorque(rpm)
+  if (!TURBO) return thr * full - (1 - thr) * engineDrag(rpm)
+  const atm = full / (1 + TURBO.maxBoostBar * spool(rpm))
+  return thr * atm + (full - atm) * Math.min(boost, thr) - (1 - thr) * engineDrag(rpm)
 }
 
 /* ---------------- steering & differential kinematics ---------------- */
@@ -159,11 +186,13 @@ export interface DriveState {
   driveForce: number
   accel: number
   stalled: boolean
+  /** turbo boost state 0..1 (always 0 for NA engines) */
+  boost: number
 }
 
 export const initialDrive = (): DriveState => ({
   v: 0, engineW: 0, running: false, clutchLocked: false, x: 0, z: 0, yaw: 0,
-  engineTorque: 0, clutchTorque: 0, wheelTorque: 0, driveForce: 0, accel: 0, stalled: false,
+  engineTorque: 0, clutchTorque: 0, wheelTorque: 0, driveForce: 0, accel: 0, stalled: false, boost: 0,
 })
 
 /** Average front-wheel (= diff carrier) ground-speed factor for the current steer angle. */
@@ -187,7 +216,9 @@ export function stepDrive(s: DriveState, inp: DriveInputs, dt: number): DriveSta
   const engagement = inp.gear === 0 ? 0 : 1 - inp.clutchPedal
   const cap = P.clutchCapacity * (m.clutchScale ?? 1) * engagement
   const rpm = radToRpm(n.engineW)
-  const Traw = engineTorque(rpm, Math.min(inp.throttle, m.throttleCap ?? 1), n.running)
+  const thrIn = Math.min(inp.throttle, m.throttleCap ?? 1)
+  n.boost = n.running ? stepBoost(n.boost, thrIn, dt) : stepBoost(n.boost, 0, dt)
+  const Traw = engineTorque(rpm, thrIn, n.running, n.boost)
   const Te = (Traw > 0 ? Traw * (m.torqueScale ?? 1) : Traw) - (n.running ? m.accessoryTorque ?? 0 : 0)
 
   // speed the gearbox input shaft would have, driven back from the wheels
@@ -280,7 +311,7 @@ export function autoShift(gear: Gear, rpm: number, throttle: number, v: number):
   if (gear <= 0) return gear
   const up = 2000 + throttle * 4000
   const down = 1100 + throttle * 1200
-  if (rpm > up && gear < 5) return (gear + 1) as Gear
+  if (rpm > up && gear < N_GEARS) return (gear + 1) as Gear
   if (rpm < down && gear > 1 && v > 0.5) return (gear - 1) as Gear
   if (v < 1 && gear > 1) return 1
   return gear

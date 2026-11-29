@@ -630,6 +630,21 @@ export const COMPONENTS: ComponentInfo[] = [
   }),
 ]
 
+/** Turbocharger: present only on turbo profiles. */
+if (SPEC.turbo) COMPONENTS.push(c({
+  type: 'turbocharger', system: 'airExhaust', status: 'animated',
+  name: { he: 'מגדש טורבו', en: 'Turbocharger' },
+  what: { he: 'שתי טורבינות קטנות על ציר משותף: אחת בצד הפליטה החם ואחת בצד היניקה הקר.', en: 'Two small wheels on one shaft: one in the hot exhaust, one in the cold intake.' },
+  purpose: { he: 'דוחס אוויר לתוך המנוע, כך שמנוע קטן שורף יותר דלק בכל מחזור ומפיק מומנט של מנוע גדול.', en: 'Packs more air into the engine so a small engine burns more fuel per cycle and makes big-engine torque.' },
+  howSimple: { he: 'גזי הפליטה מסובבים "מאוורר" אחד, והוא מסובב "מאוורר" שני שדוחף אוויר פנימה.', en: 'Exhaust spins one fan, which spins a second fan that blows air in.' },
+  how: { he: 'אנרגיה שנשארת בגזי הפליטה מסובבת את הטורבינה. הציר מסובב את המדחס, שמעלה את לחץ האוויר בסעפת מעל לחץ האטמוספרה. שסתום עקיפה (Wastegate) מגביל את הלחץ המרבי.', en: 'Energy left in the exhaust drives the turbine; the shaft drives the compressor, raising manifold pressure above atmospheric. A wastegate caps the maximum boost.' },
+  connects: ['exhaustManifold', 'intakeManifold', 'throttleBody'],
+  failure: { he: 'שחיקת מסבי הציר (לרוב משמן ישן) גורמת לשריקה, לעשן כחול ולאובדן לחץ.', en: 'Worn shaft bearings (often from old oil) cause whine, blue smoke and loss of boost.' },
+  behavior: { he: 'בלחיצה פתאומית על הגז הלחץ נבנה בהדרגה ("השהיית טורבו"), ולכן המומנט המלא מגיע באיחור קצר. בסימולציה: מד לחץ בפאנל הנהיגה.', en: 'On a sudden throttle stab boost builds gradually (turbo lag), so full torque arrives a moment late. In the sim: boost gauge in the drive panel.' },
+  location: { he: 'בצד הפליטה של המנוע, צמוד לסעפת הפליטה.', en: 'On the exhaust side, bolted to the exhaust manifold.' },
+  engineering: { he: 'בקירוב, המומנט גדל ביחס לצפיפות האוויר: T ≈ T_atm · (1 + p_boost/p_atm). ציר טורבו מסתובב בעשרות אלפי עד יותר מ-100,000 סל״ד; בתלת-ממד הוא מוצג מואט.', en: 'Roughly, torque scales with charge density: T ≈ T_atm · (1 + p_boost/p_atm). Turbo shafts spin at tens of thousands to over 100,000 rpm; shown slowed down in 3D.' },
+}))
+
 export const COMPONENT_BY_TYPE: Record<string, ComponentInfo> = Object.fromEntries(
   COMPONENTS.map((x) => [x.type, x]),
 )
