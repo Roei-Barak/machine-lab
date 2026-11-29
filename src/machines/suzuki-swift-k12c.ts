@@ -19,7 +19,7 @@ const STEER_DEG = (Math.atan(WB / (Math.sqrt(RMIN ** 2 - WB ** 2) - TRACK / 2)) 
 const NOTE_EST = { he: 'לא פורסם על ידי היצרן; ערך טיפוסי לרכב בגודל הזה', en: 'Not published by the maker; typical value for this class' }
 
 export const SUZUKI_SWIFT_K12C: VehicleProfile = {
-  id: 'suzuki-swift-1.2-5mt',
+  id: 'suzuki-swift-12-5mt',
   kind: 'vehicle',
   layout: 'fwd-transverse-i4-manual5',
   name: { he: 'סוזוקי סוויפט 1.2 Dualjet · ידני 5 (2017)', en: 'Suzuki Swift 1.2 Dualjet · 5MT (2017)' },

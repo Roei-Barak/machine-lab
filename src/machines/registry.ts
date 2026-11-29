@@ -7,9 +7,11 @@ export const PROFILE_BY_ID: Record<string, MachineProfile> = Object.fromEntries(
 
 const KEY = 'machine-lab:profile'
 
-/** Resolve the active profile once, at load: ?m=<id> → saved choice → generic. */
+/** Resolve the active profile once, at load: #<id> → ?m=<id> → saved choice → generic. */
 function resolve(): MachineProfile {
   try {
+    const h = (globalThis.location?.hash ?? '').replace(/^#/, '')
+    if (h && PROFILE_BY_ID[h]) return PROFILE_BY_ID[h]
     const q = new URLSearchParams(globalThis.location?.search ?? '').get('m')
     if (q && PROFILE_BY_ID[q]) return PROFILE_BY_ID[q]
     const saved = globalThis.localStorage?.getItem(KEY)
@@ -27,7 +29,7 @@ export const PROFILE: MachineProfile = resolve()
 export function switchProfile(id: string) {
   if (!PROFILE_BY_ID[id] || id === PROFILE.id) return
   try { globalThis.localStorage?.setItem(KEY, id) } catch { /* ignore */ }
-  const u = new URL(globalThis.location.href)
-  u.searchParams.set('m', id)
-  globalThis.location.assign(u.toString())
+  // a plain #id survives inside sandboxed viewers where query strings do not
+  globalThis.location.hash = id
+  globalThis.location.reload()
 }
