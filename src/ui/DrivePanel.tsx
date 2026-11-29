@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useStore, kin, setPedalHold, setSteerSelfCenter } from '../state/store'
 import { t } from '../content/i18n'
-import { radToRpm, thermostatOpening, oilPressure, VEHICLE, FORWARD_GEARS, TURBO, boostBar, type Gear } from '../sim/drivetrain'
+import { radToRpm, thermostatOpening, oilPressure, VEHICLE, FORWARD_GEARS, TURBO, boostBar, IS_4X4, TRANSFER, type Gear, type TransferMode } from '../sim/drivetrain'
 
 const GEARS_MANUAL: { g: Gear; label: string }[] = [{ g: -1, label: 'R' }, { g: 0, label: 'N' }, ...FORWARD_GEARS.map((g) => ({ g, label: String(g) }))]
 
@@ -63,6 +63,8 @@ export function DriveControls() {
           ))}
         </div>
       </div>
+
+      {IS_4X4 && <TransferSelector />}
 
       <div className="flex items-center gap-1.5">
         <Hold label={t('clutch', L)} className={s.clutchPedal > 0.5 ? 'btn-on' : ''} onDown={() => s.set({ clutchPedal: 1 })} onUp={() => s.set({ clutchPedal: 0 })} />
@@ -164,5 +166,41 @@ function BoostBar({ b, rpm, lang }: { b: number; rpm: number; lang: string }) {
       </div>
       <div className="mt-0.5 h-1.5 overflow-hidden rounded bg-ink-700" dir="ltr"><div className="h-full bg-sky-400 transition-[width] duration-100" style={{ width: `${Math.min(100, (bar / max) * 100)}%` }} /></div>
     </div>
+  )
+}
+
+function TransferSelector() {
+  const lang = useStore((st) => st.lang)
+  const mode = useStore((st) => st.transfer)
+  const setTransfer = useStore((st) => st.setTransfer)
+  const he = lang === 'he'
+  const opts: { m: TransferMode; he: string; en: string }[] = [
+    { m: '2H', he: 'אחורי בלבד, רגיל', en: 'rear only, high' },
+    { m: '4H', he: '4×4, רגיל', en: '4×4, high' },
+    { m: '4L', he: `4×4, הילוך כוח ×${TRANSFER?.low ?? ''}`, en: `4×4, low ×${TRANSFER?.low ?? ''}` },
+  ]
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-xs text-slate-400">{he ? 'תיבת העברה' : 'Transfer'}</span>
+      <div className="flex overflow-hidden rounded-md border border-ink-600" dir="ltr">
+        {opts.map((o) => (
+          <button key={o.m} title={o[lang as 'he' | 'en']} onClick={() => setTransfer(o.m)}
+            className={`min-w-9 px-2 py-1.5 font-mono text-xs ${mode === o.m ? (o.m === '2H' ? 'bg-accent/25 text-accent' : 'bg-emerald-500/25 text-emerald-300') : 'bg-ink-800 text-slate-300 hover:text-white'}`}>{o.m}</button>
+        ))}
+      </div>
+      <WindupWarning />
+    </div>
+  )
+}
+
+function WindupWarning() {
+  const lang = useStore((st) => st.lang)
+  const w = useStore((st) => (kin.windup > 0.03 ? Math.round(kin.windup * 100) : 0))
+  void useStore((st) => st.drive.v)
+  if (!w) return null
+  return (
+    <span className="rounded bg-amber-500/15 px-2 py-1 text-[11px] text-amber-200" role="status">
+      {lang === 'he' ? `מתח בהנעה: הסרן הקדמי "רוצה" להסתובב ${w}% מהר יותר. הנעה כפולה חלקית (part-time) מיועדת לשטח, לא לאספלט יבש.` : `Driveline wind-up: the front axle "wants" ${w}% more speed. Part-time 4WD is for loose surfaces, not dry tarmac.`}
+    </span>
   )
 }

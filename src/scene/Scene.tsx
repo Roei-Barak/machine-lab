@@ -3,7 +3,13 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, Environment, Lightformer, Grid } from '@react-three/drei'
 import * as THREE from 'three'
 import { useStore } from '../state/store'
-import { Car, ENGINE_FOCUS, DRIVETRAIN_FOCUS } from './Car'
+import { Car, ENGINE_FOCUS as EF_FWD, DRIVETRAIN_FOCUS as DF_FWD } from './Car'
+import { Car4x4 } from './Car4x4'
+import { FOCUS_4X4 } from './layout4x4'
+import { IS_4X4 } from '../sim/drivetrain'
+
+const ENGINE_FOCUS = IS_4X4 ? FOCUS_4X4.engine : EF_FWD
+const DRIVETRAIN_FOCUS = IS_4X4 ? FOCUS_4X4.drivetrain : DF_FWD
 import { Effects } from './Effects'
 import { explodeState, partObjects } from './Part'
 
@@ -27,8 +33,8 @@ function findCarRoot(o: THREE.Object3D) {
 }
 
 const VEHICLE_CAM = { pos: new THREE.Vector3(4.4, 2.3, 4.9), target: new THREE.Vector3(0, 0.55, 0) }
-const ENGINE_CAM = { pos: ENGINE_FOCUS.clone().add(new THREE.Vector3(0.95, 0.42, 0.85)), target: ENGINE_FOCUS.clone() }
-const DRIVETRAIN_CAM = { pos: DRIVETRAIN_FOCUS.clone().add(new THREE.Vector3(0.75, 0.95, -0.55)), target: DRIVETRAIN_FOCUS.clone() }
+const ENGINE_CAM = { pos: ENGINE_FOCUS.clone().add(IS_4X4 ? new THREE.Vector3(0.9, 0.55, 1.0) : new THREE.Vector3(0.95, 0.42, 0.85)), target: ENGINE_FOCUS.clone() }
+const DRIVETRAIN_CAM = { pos: DRIVETRAIN_FOCUS.clone().add(IS_4X4 ? new THREE.Vector3(1.2, 1.5, -2.2) : new THREE.Vector3(0.75, 0.95, -0.55)), target: DRIVETRAIN_FOCUS.clone() }
 
 /** Car-frame point → world, using the simulated pose. */
 function carToWorld(v: THREE.Vector3) {
@@ -213,7 +219,7 @@ export function Scene() {
       >
         <SimClock />
         <Studio />
-        <Car />
+        {IS_4X4 ? <Car4x4 /> : <Car />}
         <Effects />
         <CameraRig />
       </Canvas>

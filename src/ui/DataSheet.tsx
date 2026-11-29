@@ -52,6 +52,10 @@ function rows(): { title: L10n; rows: Row[] }[] {
         { label: { he: `יחסי הילוכים 1–${T.gears.v.length}`, en: `Gear ratios 1–${T.gears.v.length}` }, f: T.gears, fmt: (v: number[]) => v.map(n(3)).join(' · ') },
         { label: { he: 'אחורי', en: 'Reverse' }, f: T.reverse, fmt: n(3) },
         { label: { he: 'יחס סופי', en: 'Final drive' }, f: T.finalDrive, fmt: n(3) },
+        ...(T.transfer ? [
+          { label: { he: 'תיבת העברה: רגיל (H)', en: 'Transfer: high' }, f: T.transfer.high, fmt: n(3) } as Row,
+          { label: { he: 'תיבת העברה: כוח (L)', en: 'Transfer: low' }, f: T.transfer.low, fmt: n(3) } as Row,
+        ] : []),
       ],
     },
     {
@@ -69,6 +73,12 @@ function rows(): { title: L10n; rows: Row[] }[] {
         { label: { he: 'כוח בלימה מרבי', en: 'Max brake force' }, f: C.maxBrakeForce, fmt: (v: number) => `${v.toLocaleString('en-US')} N` },
         { label: { he: 'קיבולת מצמד', en: 'Clutch capacity' }, f: C.clutchCapacity, fmt: (v: number) => `${v} N·m` },
         { label: { he: 'אינרציית מנוע', en: 'Engine inertia' }, f: C.engineInertia, fmt: (v: number) => `${v} kg·m²` },
+        ...(C.offroad ? [
+          { label: { he: 'מרווח גחון', en: 'Ground clearance' }, f: C.offroad.groundClearance, fmt: mm } as Row,
+          { label: { he: 'זווית גישה', en: 'Approach angle' }, f: C.offroad.approachDeg, fmt: (v: number) => `${v}°` } as Row,
+          { label: { he: 'זווית מעבר (בטן)', en: 'Breakover angle' }, f: C.offroad.breakoverDeg, fmt: (v: number) => `${v}°` } as Row,
+          { label: { he: 'זווית נטישה', en: 'Departure angle' }, f: C.offroad.departureDeg, fmt: (v: number) => `${v}°` } as Row,
+        ] : []),
       ],
     },
   ]

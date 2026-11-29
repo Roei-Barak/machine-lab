@@ -3,6 +3,7 @@
  * Part instance ids look like "<type>:<instance>", e.g. "piston:1", "wheel:fl".
  */
 import { SPEC } from '../machines/spec'
+import { IS_4X4 } from '../sim/drivetrain'
 export type L = { he: string; en: string }
 export type Lang = 'he' | 'en'
 
@@ -344,7 +345,7 @@ export const COMPONENTS: ComponentInfo[] = [
     what: { he: 'מעטפת האלומיניום של תיבת ההילוכים והדיפרנציאל. ברכב הנעה קדמית עם מנוע רוחבי הם יחידה אחת.', en: 'The aluminium housing of gearbox and differential. In a transverse FWD car they form one unit.' },
     purpose: { he: 'מחזיק את הגלים והמסבים בדיוק ומכיל את שמן התיבה.', en: 'Holds shafts and bearings precisely and contains the gear oil.' },
     howSimple: { he: 'הקופסה שבתוכה גלגלי השיניים. אפשר להסתיר אותה ("ללא מעטפות") ולראות את הפנים.', en: 'The box the gears live in. Hide it (“no shells”) to see inside.' },
-    how: { he: 'בפנים: מצמד, גל כניסה, גל יציאה, 5 זוגות הילוכים + אחורי, סינכרונים, הנעה סופית ודיפרנציאל.', en: 'Inside: clutch, input shaft, output shaft, 5 gear pairs + reverse, synchronisers, final drive and differential.' },
+    how: { he: `בפנים: מצמד, גל כניסה, גל יציאה, ${SPEC.gears} זוגות הילוכים + אחורי, סינכרונים, הנעה סופית ודיפרנציאל.`, en: `Inside: clutch, input shaft, output shaft, ${SPEC.gears} gear pairs + reverse, synchronisers, final drive and differential.` },
     connects: ['clutch', 'gearSet', 'differential', 'engineBlock'],
     failure: { he: 'דליפת שמן תיבה עלולה לגרום לשחיקת גלגלי השיניים והמסבים.', en: 'Gear-oil leaks can lead to gear and bearing wear.' },
     behavior: { he: 'בתחתית הבית יש כ-2 ליטר שמן תיבה. גלגלי השיניים המסתובבים מתיזים אותו על השיניים והמסבים (שימון בהתזה – אין משאבה). הפעילו את זרימת "שמן תיבה".', en: 'About 2 L of gear oil sits in the bottom of the case. Spinning gears splash it onto teeth and bearings (splash lubrication – no pump). Turn on the “gear oil” flow.' },
@@ -644,6 +645,112 @@ if (SPEC.turbo) COMPONENTS.push(c({
   location: { he: 'בצד הפליטה של המנוע, צמוד לסעפת הפליטה.', en: 'On the exhaust side, bolted to the exhaust manifold.' },
   engineering: { he: 'בקירוב, המומנט גדל ביחס לצפיפות האוויר: T ≈ T_atm · (1 + p_boost/p_atm). ציר טורבו מסתובב בעשרות אלפי עד יותר מ-100,000 סל״ד; בתלת-ממד הוא מוצג מואט.', en: 'Roughly, torque scales with charge density: T ≈ T_atm · (1 + p_boost/p_atm). Turbo shafts spin at tens of thousands to over 100,000 rpm; shown slowed down in 3D.' },
 }))
+
+/* ---------------- 4×4 (ladder frame, part-time transfer case, rigid axles) ---------------- */
+const C4X4: ComponentInfo[] = [
+  c({
+    type: 'ladderFrame', system: 'chassis', status: 'static',
+    name: { he: 'שלדת סולם', en: 'Ladder frame' },
+    what: { he: 'שתי קורות פלדה לאורך הרכב המחוברות בקורות רוחב, כמו סולם.', en: 'Two steel rails along the vehicle joined by cross-members, like a ladder.' },
+    purpose: { he: 'נושאת את המנוע, ההנעה, הסרנים והמרכב, וסופגת עיוות בשטח.', en: 'Carries engine, driveline, axles and body, and absorbs twisting off-road.' },
+    howSimple: { he: 'שלד חזק נפרד, שהמרכב פשוט "יושב" עליו.', en: 'A separate strong skeleton the body simply sits on.' },
+    how: { he: 'ברוב המכוניות הרגילות המרכב עצמו הוא השלד (מרכב מונוקוק). ברכב שטח עם שלדת סולם המרכב מוברג לשלדה דרך תושבות גומי.', en: 'Most cars use a unibody where the body is the structure. Here the body bolts onto the frame through rubber mounts.' },
+    connects: ['axle', 'transferCase', 'engineBlock'],
+    failure: { he: 'חלודה בקורות ובנקודות העיגון, במיוחד אחרי מים ומלח.', en: 'Rust in rails and mounting points, especially after water and salt.' },
+    behavior: { he: 'מתפתלת מעט כשגלגל אחד עולה על מכשול.', en: 'Twists slightly when one wheel climbs an obstacle.' },
+    location: { he: 'מתחת לכל הרכב, בגובה הסרנים.', en: 'Under the whole vehicle, above the axles.' },
+  }),
+  c({
+    type: 'transferCase', system: 'drivetrain', status: 'animated',
+    name: { he: 'תיבת העברה (2H / 4H / 4L)', en: 'Transfer case (2H / 4H / 4L)' },
+    what: { he: 'תיבה קטנה אחרי תיבת ההילוכים, עם יציאה לסרן האחורי ויציאה לסרן הקדמי.', en: 'A small box behind the gearbox with an output to the rear axle and one to the front.' },
+    purpose: { he: 'בוחרת אם להניע רק את האחוריים, את כל ארבעת הגלגלים, ובאיזה יחס: רגיל (H) או כוח (L).', en: 'Chooses rear-only or all four wheels, and the range: high (H) or low (L).' },
+    howSimple: { he: 'מתג גדול: אחורי בלבד, הכול, או הכול בכוח כפול.', en: 'A big switch: rear only, all wheels, or all wheels with double pulling force.' },
+    how: { he: 'ב-2H רק הגל האחורי מונע. ב-4H מצמד שיניים נועל את הגל הקדמי לאחורי. ב-4L הכוח עובר דרך זוג גלגלי שיניים נוסף שמכפיל את המומנט (ומוריד את המהירות) פי יחס ההפחתה.', en: 'In 2H only the rear output is driven. In 4H a dog clutch locks the front output to the rear. In 4L power also passes through a reduction gear pair that multiplies torque (and cuts speed) by the low-range ratio.' },
+    connects: ['gearbox', 'propShaft'],
+    failure: { he: 'נסיעה ב-4H או 4L על אספלט יבש בפניות יוצרת מתח בהנעה ("Wind-up"), ששוחק צמיגים ומעמיס את התיבה.', en: 'Using 4H/4L on dry tarmac in turns winds up the driveline, scrubbing tyres and stressing the case.' },
+    behavior: { he: 'בסימולציה: לחצני 2H/4H/4L בפאנל הנהיגה. מעבר ל-4L רק בעצירה מלאה.', en: 'In the sim: 2H/4H/4L buttons in the drive panel. 4L only when fully stopped.' },
+    location: { he: 'מאחורי תיבת ההילוכים, באמצע הרכב.', en: 'Behind the gearbox, mid-vehicle.' },
+    engineering: { he: 'יחס כולל = יחס הילוך × יחס העברה × יחס סופי. אין דיפרנציאל מרכזי, ולכן ב-4H שני הגלים מסתובבים באותה מהירות: v_קדמי = v_אחורי.', en: 'Overall ratio = gear × transfer × final drive. There is no centre differential, so in 4H both propshafts turn at the same speed.' },
+  }),
+  c({
+    type: 'propShaft', system: 'drivetrain', status: 'animated',
+    name: { he: 'גל הינע (קרדן)', en: 'Propeller shaft' },
+    what: { he: 'צינור פלדה ארוך עם מפרקי צלב (U-joint) בקצוות.', en: 'A long steel tube with universal joints at each end.' },
+    purpose: { he: 'מעביר את הסיבוב מתיבת ההעברה לדיפרנציאל של כל סרן.', en: 'Carries rotation from the transfer case to each axle’s differential.' },
+    howSimple: { he: 'מוט שמסתובב מהר ומעביר כוח לאורך הרכב.', en: 'A fast-spinning rod that carries power along the vehicle.' },
+    how: { he: 'מפרקי הצלב מאפשרים לסרן לעלות ולרדת בזמן שהגל ממשיך להסתובב.', en: 'The U-joints let the axle move up and down while the shaft keeps turning.' },
+    connects: ['transferCase', 'axleDiff'],
+    failure: { he: 'מפרק צלב שחוק גורם לרעידות ולנקישה בהתחלת נסיעה.', en: 'A worn U-joint causes vibration and a clunk when pulling away.' },
+    behavior: { he: 'הגל הקדמי מסתובב עם הגלגלים גם ב-2H, אבל לא מעביר כוח.', en: 'The front shaft may turn with the wheels in 2H but carries no power.' },
+    location: { he: 'מתחת לרכב, אחד לכל סרן.', en: 'Under the vehicle, one to each axle.' },
+  }),
+  c({
+    type: 'axle', system: 'chassis', status: 'animated',
+    name: { he: 'סרן קשיח', en: 'Rigid (live) axle' },
+    what: { he: 'צינור אחד שמחבר את שני הגלגלים, ובתוכו חצאי סרנים.', en: 'One housing joining both wheels, with axle shafts inside.' },
+    purpose: { he: 'נושא את הרכב ומעביר הנעה לשני הגלגלים, עם מהלך מתלה ארוך לשטח.', en: 'Carries the vehicle and drives both wheels, with long travel for off-road.' },
+    howSimple: { he: 'כשגלגל אחד עולה, השני נלחץ למטה ונשאר צמוד לקרקע.', en: 'When one wheel goes up, the other is pressed down and keeps contact.' },
+    how: { he: 'הסרן מוחזק בזרועות (3-link) וקפיצי סליל. כל הצינור זז יחד עם הגלגלים.', en: 'Located by links (3-link) and coil springs; the whole housing moves with the wheels.' },
+    connects: ['axleDiff', 'wheel', 'coilSpring', 'ladderFrame'],
+    failure: { he: 'דליפת שמן מאטמי חצאי הסרנים.', en: 'Oil leaks from axle-shaft seals.' },
+    behavior: { he: 'במהמורה כל הסרן נוטה, לא רק גלגל אחד.', en: 'Over a bump the whole axle tilts, not just one wheel.' },
+    location: { he: 'קדמי ואחורי.', en: 'Front and rear.' },
+  }),
+  c({
+    type: 'axleDiff', system: 'drivetrain', status: 'animated',
+    name: { he: 'דיפרנציאל סרן', en: 'Axle differential' },
+    what: { he: 'פיניון וגלגל כתר בתוך "הדלעת" שבאמצע הסרן, ודיפרנציאל פתוח.', en: 'Pinion and ring gear in the axle’s centre "pumpkin", with an open differential.' },
+    purpose: { he: 'מסובב את ההנעה ב-90° לכיוון הגלגלים, מוריד מהירות, ומאפשר לגלגל החיצוני להסתובב מהר יותר בפנייה.', en: 'Turns the drive 90° toward the wheels, reduces speed, and lets the outer wheel turn faster in a bend.' },
+    howSimple: { he: 'גלגל שיניים קטן מסובב גדול, והגדול מחלק את הכוח לשני הצדדים.', en: 'A small gear turns a big one, which splits power to both sides.' },
+    how: { he: 'היחס הסופי מתבצע כאן. דיפרנציאל פתוח שולח אותו מומנט לשני הגלגלים, ולכן גלגל מורם מסתובב בחופשיות (במכונית הזו יש בקרת משיכה שבולמת אותו).', en: 'The final-drive reduction happens here. An open diff sends equal torque to both sides, so a lifted wheel just spins (this car uses brake-based traction control).' },
+    connects: ['propShaft', 'axle'],
+    failure: { he: 'רעש יללה מהפיניון כשהשמן ישן או חסר.', en: 'Pinion whine when the oil is old or low.' },
+    behavior: { he: 'זוהר כשהוא מעביר כוח: האחורי תמיד, הקדמי רק ב-4H/4L.', en: 'Glows when transmitting power: rear always, front only in 4H/4L.' },
+    location: { he: 'במרכז כל סרן (הקדמי מוסט מעט שמאלה).', en: 'Centre of each axle (front offset slightly left).' },
+  }),
+  c({
+    type: 'coilSpring', system: 'chassis', status: 'static',
+    name: { he: 'קפיצי סליל', en: 'Coil springs' },
+    what: { he: 'קפיצים בין הסרן לשלדה.', en: 'Springs between axle and frame.' },
+    purpose: { he: 'נושאים את משקל הרכב ומאפשרים מהלך מתלה ארוך.', en: 'Carry the vehicle’s weight and allow long suspension travel.' },
+    howSimple: { he: 'מתכווצים כשעולים על מכשול ומתארכים כשיורדים.', en: 'Squeeze over a bump and stretch into a dip.' },
+    how: { he: 'בולמי זעזועים נפרדים מרסנים את התנודות.', en: 'Separate dampers control the bouncing.' },
+    connects: ['axle', 'ladderFrame'],
+    failure: { he: 'קפיץ שבור גורם לרכב לשקוע בפינה אחת.', en: 'A broken spring makes one corner sag.' },
+    behavior: { he: 'בתלת-ממד: סטטי.', en: 'In 3D: static.' },
+    location: { he: 'מעל כל קצה של כל סרן.', en: 'Above each end of each axle.' },
+  }),
+  c({
+    type: 'brakeDrum', system: 'chassis', status: 'static',
+    name: { he: 'בלם תוף', en: 'Drum brake' },
+    what: { he: 'תוף מסתובב עם נעלי בלם בתוכו.', en: 'A spinning drum with brake shoes inside.' },
+    purpose: { he: 'בלימת הגלגלים האחוריים; זול ועמיד לבוץ.', en: 'Brakes the rear wheels; cheap and mud-tolerant.' },
+    howSimple: { he: 'נעליים נדחפות החוצה ומתחככות בתוף מבפנים.', en: 'Shoes press outward against the inside of the drum.' },
+    how: { he: 'בוכנה הידראולית פותחת את הנעליים. נעל "מובילה" נגררת לתוך התוף ומגבירה את הכוח.', en: 'A hydraulic cylinder spreads the shoes; the leading shoe is dragged into the drum, boosting force.' },
+    connects: ['wheel', 'brakeLines'],
+    failure: { he: 'התחממות יתר בירידות ארוכות מקטינה את עוצמת הבלימה (Fade).', en: 'Overheating on long descents causes fade.' },
+    behavior: { he: 'זוהר כתום בבלימה חזקה.', en: 'Glows orange under hard braking.' },
+    location: { he: 'בגלגלים האחוריים.', en: 'At the rear wheels.' },
+  }),
+]
+
+/** Keep only the components the active layout actually draws. */
+const FWD_ONLY = ['halfShaft', 'finalDrive', 'differential', 'synchronizer', 'strut', 'steeringRack', 'acCompressor', 'acCondenser', 'acEvaporator', 'acLines', 'pedals', 'brakeCaliper', 'brakeLines', 'masterCylinder']
+{
+  const RWD_TEXT: Record<string, Partial<ComponentInfo>> = {
+    gearbox: {
+      what: { he: 'תיבת הילוכים אורכית נפרדת, מאחורי המנוע. ההנעה הסופית נמצאת בסרנים, לא בתיבה.', en: 'A separate longitudinal gearbox behind the engine. The final drive is in the axles, not the box.' },
+      how: { he: `בפנים: גל כניסה, גל ביניים (Countershaft) וגל ראשי באותו קו, ${SPEC.gears} הילוכים + אחורי, סינכרונים.`, en: `Inside: input shaft, countershaft and mainshaft in line, ${SPEC.gears} gears + reverse, synchronisers.` },
+      location: { he: 'מאחורי המנוע, לאורך הרכב, ואחריה תיבת ההעברה.', en: 'Behind the engine, along the vehicle, followed by the transfer case.' },
+    },
+    gearSet: {
+      how: { he: 'הכוח נכנס לגל הביניים דרך זוג קבוע, ומשם לזוג של ההילוך הנבחר וחזרה לגל הראשי. בהילוך הישיר (1.000) מצמד שיניים נועל את גל הכניסה ישירות לגל הראשי, בלי לעבור בגלגלי שיניים. בתיבה רוחבית של הנעה קדמית זה לא אפשרי.', en: 'Power enters the countershaft through a constant-mesh pair, then the selected pair brings it back to the mainshaft. In the direct gear (1.000) a dog clutch locks the input straight to the mainshaft, with no gears in the path, which a transverse FWD box cannot do.' },
+    },
+  }
+  const keep = IS_4X4 ? COMPONENTS.filter((x) => !FWD_ONLY.includes(x.type)).map((x) => (RWD_TEXT[x.type] ? { ...x, ...RWD_TEXT[x.type] } : x)).concat(C4X4) : COMPONENTS
+  COMPONENTS.splice(0, COMPONENTS.length, ...keep)
+}
 
 export const COMPONENT_BY_TYPE: Record<string, ComponentInfo> = Object.fromEntries(
   COMPONENTS.map((x) => [x.type, x]),

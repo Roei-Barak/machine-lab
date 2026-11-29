@@ -1,3 +1,4 @@
+import { IS_4X4 } from '../sim/drivetrain'
 import type { L } from './catalog'
 import type { FlowKey, ViewLevel } from '../state/store'
 
@@ -156,6 +157,14 @@ export const FAULTS: FaultDef[] = [
     action: { he: 'איתור דליפה ומילוי במוסך מוסמך.', en: 'Leak test and recharge at a certified shop.' },
   },
 ]
+
+/* 4x4 layout: drop faults of parts it does not have, and move leak points to where its parts are */
+if (IS_4X4) {
+  const drop = ['gearOilLeak', 'cvBootTorn', 'refrigerantLeak']
+  const at: Partial<Record<string, [number, number, number]>> = { oilLeak: [0.95, 0.6, 0.05], coolantLeak: [1.47, 0.76, 0.2], waterPumpFail: [1.18, 0.85, 0.12], brakeFluidLeak: [1.05, 0.3, -0.6] }
+  const keep = FAULTS.filter((f) => !drop.includes(f.id)).map((f) => (f.leak && at[f.id] ? { ...f, leak: { ...f.leak, at: at[f.id]! } } : f))
+  FAULTS.splice(0, FAULTS.length, ...keep)
+}
 
 export const faultsFor = (type: string) => FAULTS.filter((f) => f.parts.includes(type))
 export const FAULT_BY_ID: Record<FaultId, FaultDef> = Object.fromEntries(FAULTS.map((f) => [f.id, f])) as Record<FaultId, FaultDef>

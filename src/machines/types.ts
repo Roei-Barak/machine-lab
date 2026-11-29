@@ -12,11 +12,14 @@ export interface Sourced<T> { v: T; p: Provenance; src?: string; note?: L10n }
 
 export interface SourceRef { id: string; title: string; url: string; accessed: string }
 
+/** Scenes the lab can draw. */
+export type Layout = 'fwd-transverse-i4-manual' | 'longitudinal-4x4-ladder'
+
 export interface VehicleProfile {
   id: string
   kind: 'vehicle'
   /** Must match a scene the lab can draw. Only one layout exists so far. */
-  layout: 'fwd-transverse-i4-manual'
+  layout: Layout
   name: L10n
   short: L10n
   /** false = generic teaching values, not a real product. */
@@ -51,6 +54,8 @@ export interface VehicleProfile {
     gears: Sourced<number[]>
     reverse: Sourced<number>
     finalDrive: Sourced<number>
+    /** part-time 4WD transfer case (4x4 layouts only) */
+    transfer?: { high: Sourced<number>; low: Sourced<number> }
   }
   chassis: {
     mass: Sourced<number> // kg (kerb + ~75 kg driver where stated)
@@ -67,6 +72,8 @@ export interface VehicleProfile {
     driveEfficiency: Sourced<number>
     engineInertia: Sourced<number> // kg·m²
     clutchCapacity: Sourced<number> // N·m
+    /** off-road geometry (4x4 layouts) */
+    offroad?: { groundClearance: Sourced<number>; approachDeg: Sourced<number>; breakoverDeg: Sourced<number>; departureDeg: Sourced<number> }
   }
 }
 

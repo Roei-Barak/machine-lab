@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { IS_4X4 } from '../sim/drivetrain'
 import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
 import { VALVE_TIMING } from '../sim/engine'
 
@@ -168,8 +169,13 @@ export function greenhouseGeometry(): THREE.BufferGeometry {
   return g
 }
 
-export const ENGINE_POS: [number, number, number] = [1.5, 0.4, 0]
-export const ENGINE_ROT: [number, number, number] = [0, Math.PI / 2, 0]
+/** Engine placement in the car frame. Transverse FWD: crank along Z. 4x4: longitudinal, timing end forward. */
+export const ENGINE_POS: [number, number, number] = IS_4X4 ? [0.95, 0.8, 0] : [1.5, 0.4, 0]
+export const ENGINE_ROT: [number, number, number] = IS_4X4 ? [0, Math.PI, 0] : [0, Math.PI / 2, 0]
+/** Engine-local point → car frame. */
+export const engineToCar = (x: number, y: number, z: number): [number, number, number] => IS_4X4
+  ? [ENGINE_POS[0] - x, ENGINE_POS[1] + y, ENGINE_POS[2] - z]
+  : [ENGINE_POS[0] + z, ENGINE_POS[1] + y, ENGINE_POS[2] - x]
 
 /* ---------------- misc ---------------- */
 export function tube(points: [number, number, number][], radius: number, segments = 48) {

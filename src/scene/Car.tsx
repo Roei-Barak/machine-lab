@@ -25,7 +25,7 @@ function steerAngle(id: string) {
 }
 
 /** Rotates children about Y with the wheel's steering angle and/or about −Z with its rolling angle. */
-function WheelMotion({ id, steer = true, spin = true, children }: { id: Corner; steer?: boolean; spin?: boolean; children: ReactNode }) {
+export function WheelMotion({ id, steer = true, spin = true, children }: { id: Corner; steer?: boolean; spin?: boolean; children: ReactNode }) {
   const s = useRef<THREE.Group>(null)
   const r = useRef<THREE.Group>(null)
   useFrame(() => {
@@ -271,7 +271,7 @@ function BrakeHydraulics() {
 }
 
 /** Moves the whole car with the simulation pose. */
-function CarRig({ children }: { children: ReactNode }) {
+export function CarRig({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null)
   useFrame(() => {
     const d = useStore.getState().drive
@@ -281,7 +281,7 @@ function CarRig({ children }: { children: ReactNode }) {
 }
 
 /** Body pitch under acceleration and roll in corners (illustrative, not a suspension model). */
-function BodyTilt({ children }: { children: ReactNode }) {
+export function BodyTilt({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null)
   useFrame(() => {
     const st = useStore.getState()

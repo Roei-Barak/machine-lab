@@ -6,6 +6,7 @@ import { crankDegPerSecond, mod } from '../sim/engine'
 import {
   VEHICLE, FINAL_DRIVE, initialDrive, stepDrive, assistClutch, autoShift, wheelSpeeds, differential, gearRatio,
   radToRpm, rpmToRad, coolantRate, THERMO, type DriveState, type Gear,
+  IS_4X4, transferRatio, fourWheelEngaged, windup, type TransferMode,
 } from '../sim/drivetrain'
 import { DEMOS, genericDemo, type Demo } from '../content/demos'
 import { FAULTS, FAULT_BY_ID, type FaultId, type Fluid } from '../content/faults'
@@ -62,7 +63,9 @@ export interface AppState {
   gear: Gear
   drive: DriveState
   shiftTimer: number
-  message: { text: 'needClutch' | 'stalled' | 'started' | 'batteryDead' | null; t: number }
+  message: { text: 'needClutch' | 'stalled' | 'started' | 'batteryDead' | 'transferStop' | null; t: number }
+  /** part-time 4WD transfer-case mode (4x4 profiles) */
+  transfer: TransferMode
   coolantT: number
   // faults, fluids, accessories (illustrative, time-accelerated)
   faults: Partial<Record<FaultId, boolean>>
@@ -84,6 +87,7 @@ export interface AppState {
   stepCrank: (deg: number) => void
   setMode: (m: 'bench' | 'drive') => void
   shift: (g: Gear) => void
+  setTransfer: (m: TransferMode) => void
   toggleFlow: (k: FlowKey) => void
   tick: (dtSeconds: number) => void
   startTour: () => void
@@ -127,6 +131,10 @@ export const kin = {
   clutchPedal: 0, // effective (user | assist | shift)
   clutchSlip: 0, // rad/s
   accelSmooth: 0,
+  // 4x4 driveline (part-time transfer case, two propshafts, two axle diffs)
+  rearCarrierW: 0, frontCarrierW: 0, rearPropW: 0, frontPropW: 0, transferW: 0,
+  rearCarrierA: 0, frontCarrierA: 0, rearPropA: 0, frontPropA: 0, transferA: 0,
+  windup: 0,
 }
 
 /** Keyboard-held driving inputs. */
@@ -172,6 +180,7 @@ export const useStore = create<AppState>((set, get) => ({
   steer: 0,
   clutchPedal: 0,
   gear: 0,
+  transfer: '2H',
   drive: initialDrive(),
   shiftTimer: 0,
   message: { text: null, t: 0 },
@@ -257,6 +266,17 @@ export const useStore = create<AppState>((set, get) => ({
     set({ gear: g, shiftTimer: st.clutchAssist || st.transmission === 'auto' ? (moving ? 0.35 : 0) : 0 })
   },
 
+  setTransfer: (m) => {
+    const st = get()
+    if (!IS_4X4 || m === st.transfer) return
+    // shifting into or out of low range needs the vehicle stopped (and the clutch down / neutral)
+    const lowChange = m === '4L' || st.transfer === '4L'
+    if (lowChange && (Math.abs(st.drive.v) > 0.5 || (st.gear !== 0 && st.clutchPedal < 0.6 && !st.clutchAssist && st.drive.running))) {
+      set({ message: { text: 'transferStop', t: 3 } }); return
+    }
+    set({ transfer: m })
+  },
+
   tick: (dtReal) => {
     const st0 = get()
     /* ---- demo script (real time); applied before the physics reads the inputs ---- */
@@ -289,7 +309,7 @@ export const useStore = create<AppState>((set, get) => ({
       // bench: engine in neutral, clutch engaged → input shaft follows engine
       kin.inputW = rpmToRad(st.rpm * f)
       kin.outputW = 0; kin.carrierW = 0; kin.spiderW = 0
-      kin.wheelW = { fl: 0, fr: 0, rl: 0, rr: 0 }
+      kin.wheelW = { fl: 0, fr: 0, rl: 0, rr: 0 }; kin.rearCarrierW = kin.frontCarrierW = kin.rearPropW = kin.frontPropW = kin.transferW = kin.windup = 0
       kin.powerOn = false
       kin.clutchPedal = 0; kin.clutchSlip = 0; kin.accelSmooth = 0
       const rpmNow = st.rpm * f
@@ -326,7 +346,7 @@ export const useStore = create<AppState>((set, get) => ({
     for (let i = 0; i < n; i++) {
       const assist = st.clutchAssist || st.transmission === 'auto' ? assistClutch(d, throttle, gear) : 0
       const pedal = shiftTimer > 0 ? 1 : Math.max(userPedal, assist)
-      d = stepDrive(d, { throttle: shiftTimer > 0 ? 0 : throttle, brake, steer, clutchPedal: pedal, gear, mods }, h)
+      d = stepDrive(d, { throttle: shiftTimer > 0 ? 0 : throttle, brake, steer, clutchPedal: pedal, gear, transfer: st.transfer, mods }, h)
     }
     kin.clutchPedal = shiftTimer > 0 ? 1 : Math.max(userPedal, st.clutchAssist || st.transmission === 'auto' ? assistClutch(d, throttle, gear) : 0)
     kin.clutchSlip = gear !== 0 && !d.clutchLocked ? Math.abs(d.clutchTorque) : 0
@@ -348,7 +368,18 @@ export const useStore = create<AppState>((set, get) => ({
     kin.spiderW = diff.spider
     kin.outputW = -diff.carrier * FINAL_DRIVE
     const ratio = gearRatio(gear)
-    if (gear !== 0) kin.inputW = diff.carrier * FINAL_DRIVE * ratio
+    if (IS_4X4) {
+      // rear axle always driven; front propshaft locked to rear in 4H/4L, otherwise turned by the front wheels
+      const rear = (ws.rl + ws.rr) / 2, front = (ws.fl + ws.fr) / 2
+      kin.rearCarrierW = rear
+      kin.frontCarrierW = fourWheelEngaged(st.transfer) ? rear : front
+      kin.rearPropW = rear * FINAL_DRIVE
+      kin.frontPropW = kin.frontCarrierW * FINAL_DRIVE
+      kin.transferW = kin.rearPropW * transferRatio(st.transfer)
+      kin.outputW = kin.transferW
+      kin.windup = windup(steer, st.transfer) * Math.min(1, Math.abs(d.v) / 3)
+    }
+    if (gear !== 0) kin.inputW = IS_4X4 ? kin.transferW * ratio : diff.carrier * FINAL_DRIVE * ratio
     else kin.inputW = userPedal > 0.5 ? kin.inputW * Math.exp(-dtSim * 1.5) : d.engineW
     kin.powerOn = gear !== 0 && Math.abs(d.clutchTorque) > 3 && d.running
     advanceAngles(dtSim)
@@ -409,6 +440,11 @@ function advanceAngles(dt: number) {
   kin.carrierA += kin.carrierW * dt
   kin.spiderA += kin.spiderW * dt
   for (const k of ['fl', 'fr', 'rl', 'rr'] as const) kin.wheelA[k] += kin.wheelW[k] * dt
+  kin.rearCarrierA += kin.rearCarrierW * dt
+  kin.frontCarrierA += kin.frontCarrierW * dt
+  kin.rearPropA += kin.rearPropW * dt
+  kin.frontPropA += kin.frontPropW * dt
+  kin.transferA += kin.transferW * dt
 }
 
 function applyDemoStep(demo: Demo, step: number, get: () => AppState, set: (p: Partial<AppState>) => void) {

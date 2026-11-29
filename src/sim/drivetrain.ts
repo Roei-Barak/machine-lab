@@ -47,7 +47,23 @@ export function gearRatio(g: Gear): number {
   if (g === 0) return 0
   return g === -1 ? GEAR_RATIOS[0] : GEAR_RATIOS[g]
 }
-export const totalRatio = (g: Gear) => gearRatio(g) * FINAL_DRIVE
+/* ---------------- layout & part-time 4WD transfer case ---------------- */
+export const LAYOUT = PROFILE.layout
+export const IS_4X4 = LAYOUT === 'longitudinal-4x4-ladder'
+export type TransferMode = '2H' | '4H' | '4L'
+export const TRANSFER = T.transfer ? { high: T.transfer.high.v, low: T.transfer.low.v } : null
+export const transferRatio = (m: TransferMode = '2H') => (TRANSFER ? (m === '4L' ? TRANSFER.low : TRANSFER.high) : 1)
+export const fourWheelEngaged = (m: TransferMode = '2H') => IS_4X4 && m !== '2H'
+export const totalRatio = (g: Gear, m: TransferMode = '2H') => gearRatio(g) * FINAL_DRIVE * transferRatio(m)
+/**
+ * Part-time 4WD has no centre differential: with 4WD engaged both propshafts turn at the same speed.
+ * In a turn the front axle wants to turn faster than the rear (its wheels travel further), so the
+ * driveline "winds up" and the tyres must scrub. Returns the speed mismatch as a fraction (0 = none).
+ */
+export function windup(steer: number, m: TransferMode): number {
+  if (!fourWheelEngaged(m)) return 0
+  return Math.abs(frontFactor(steer * VEHICLE.maxSteer) - 1)
+}
 
 export const rpmToRad = (rpm: number) => (rpm * 2 * Math.PI) / 60
 export const radToRpm = (w: number) => (w * 60) / (2 * Math.PI)
@@ -161,6 +177,7 @@ export interface DriveInputs {
   steer: number // -1..1 (positive = left)
   clutchPedal: number // 0 (released) .. 1 (pressed)
   gear: Gear
+  transfer?: TransferMode
   mods?: DriveMods
 }
 
@@ -210,8 +227,10 @@ export function stepDrive(s: DriveState, inp: DriveInputs, dt: number): DriveSta
   const P = VEHICLE
   const n = { ...s }
   const delta = inp.steer * P.maxSteer
-  const k = frontFactor(delta)
-  const ratio = totalRatio(inp.gear)
+  // driven axle: front on FWD; rear (axle centre, factor 1) on a part-time 4x4 — in 4H/4L the
+  // locked transfer case forces the front propshaft to the rear speed
+  const k = IS_4X4 ? 1 : frontFactor(delta)
+  const ratio = totalRatio(inp.gear, inp.transfer)
   const m = inp.mods ?? {}
   const engagement = inp.gear === 0 ? 0 : 1 - inp.clutchPedal
   const cap = P.clutchCapacity * (m.clutchScale ?? 1) * engagement

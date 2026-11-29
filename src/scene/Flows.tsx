@@ -5,15 +5,17 @@ import { useStore, kin, type AppState, type FlowKey } from '../state/store'
 import { explodeState } from './Part'
 import { CYL_X, intakePath, exhaustPath, CHARGE_PIPE } from './Engine'
 import { SPEC } from '../machines/spec'
+import { IS_4X4 } from '../sim/drivetrain'
+import { EXHAUST_TAIL_4X4, powerPath4x4 } from './layout4x4'
 import { powerPath, IN, OUT, DIFF, slotZ, GEAR_OIL_SLOTS } from './Transaxle'
 import { AC_HIGH, AC_LOW } from './Climate'
 import { acCompressorOn } from '../state/store'
-import { ENGINE_POS } from './geom'
+import { engineToCar } from './geom'
 import { radToRpm, thermostatOpening, oilPressure } from '../sim/drivetrain'
 
 type P3 = [number, number, number]
 /** Engine-local → car frame (engine is rotated +90° about Y at ENGINE_POS). */
-export const E = (x: number, y: number, z: number): P3 => [ENGINE_POS[0] + z, ENGINE_POS[1] + y, ENGINE_POS[2] - x]
+export const E = (x: number, y: number, z: number): P3 => engineToCar(x, y, z)
 const EV = (v: THREE.Vector3): P3 => E(v.x, v.y, v.z)
 
 export const FLOW_COLOR: Record<FlowKey, string> = {
@@ -53,7 +55,7 @@ const DOT = (() => {
 })()
 
 /** Particles moving along polylines. Fixed on-screen size; drawn on top so they stay visible through shells. */
-function Stream({ paths, flow, perPath, size, speed, weight, color }: StreamProps) {
+export function Stream({ paths, flow, perPath, size, speed, weight, color }: StreamProps) {
   const curves = useMemo(() => paths.map(polyline), [paths])
   const lens = useMemo(() => curves.map((c) => c.getLength()), [curves])
   const N = perPath * paths.length
@@ -102,12 +104,17 @@ function Stream({ paths, flow, perPath, size, speed, weight, color }: StreamProp
 /* ---------------- path definitions (car frame) ---------------- */
 const EXHAUST_TAIL: P3[] = [[1.715, 0.3, 0], [1.6, 0.2, 0.05], [1.1, 0.19, 0.15], [0.3, 0.2, 0.25], [-1.4, 0.22, 0.3], [-2.28, 0.25, 0.36], [-2.7, 0.3, 0.4]]
 const TURBINE: P3[] = SPEC.turbo ? [E(0, -0.12, 0.235), E(-0.02, -0.12, 0.25)] : []
-const exhaustPaths: P3[][] = CYL_X.map((x) => [...exhaustPath(x).map(EV), ...TURBINE, ...EXHAUST_TAIL])
-const intakePaths: P3[][] = SPEC.turbo
+const exhaustPaths: P3[][] = CYL_X.map((x) => [...exhaustPath(x).map(EV), ...TURBINE, ...(IS_4X4 ? EXHAUST_TAIL_4X4 : EXHAUST_TAIL)])
+const intakePaths: P3[][] = IS_4X4
+  ? CYL_X.map((x) => [[1.35, 1.05, 0.4], [1.3, 1.12, 0.3], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
+  : SPEC.turbo
   // turbo: airbox → compressor → charge pipe → plenum → runners
   ? CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.05, 0.5, 0.25], E(0.17, -0.12, 0.235), ...CHARGE_PIPE.map(([a, b, c]) => E(a, b, c)), ...intakePath(x).map(EV)])
   : CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.0, 0.78, 0.3], [1.55, 0.84, 0.28], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
-const fuelPaths: P3[][] = CYL_X.map((x) => [[-0.92, 0.3, -0.15], [-0.7, 0.22, -0.32], [1.0, 0.22, -0.36], [1.25, 0.6, -0.32], E(-0.25, 0.31, -0.146), E(x, 0.31, -0.146), E(x, 0.27, -0.12)])
+const FUEL_LINE: P3[] = IS_4X4
+  ? [[-1.45, 0.52, 0.18], [-1.2, 0.5, 0.38], [0.5, 0.52, 0.38], [1.1, 0.95, 0.32]]
+  : [[-0.92, 0.3, -0.15], [-0.7, 0.22, -0.32], [1.0, 0.22, -0.36], [1.25, 0.6, -0.32]]
+const fuelPaths: P3[][] = CYL_X.map((x) => [...FUEL_LINE, E(-0.25, 0.31, -0.146), E(x, 0.31, -0.146), E(x, 0.27, -0.12)])
 const oilPaths: P3[][] = [
   // pickup → pump → filter → main gallery → main bearings → crank → back to sump
   ...[-2, -1, 0, 1, 2].map((k) => [E(-0.15, -0.155, 0.03), E(-0.175, -0.085, 0), E(-0.2, -0.02, 0.08), E(-0.2, 0.04, 0.09), E(k * 0.095, 0.04, 0.09), E(k * 0.095, 0.0, 0.03), E(k * 0.095, -0.02, 0), E(k * 0.095 + 0.03, -0.12, 0.02)]),
@@ -117,7 +124,9 @@ const oilPaths: P3[][] = [
 ]
 const coolantEngine: P3[][] = [[E(-0.24, 0.1, 0.075), E(-0.2, 0.13, 0.07), E(0.2, 0.13, 0.07), E(0.2, 0.13, -0.07), E(-0.2, 0.13, -0.07), E(-0.2, 0.25, -0.08), E(0.2, 0.25, -0.08), E(0.2, 0.25, 0.08), E(-0.2, 0.27, 0.1), E(-0.2, 0.275, 0.115)]]
 const coolantBypass: P3[][] = [[E(-0.2, 0.275, 0.115), E(-0.235, 0.2, 0.1), E(-0.24, 0.1, 0.075)]]
-const coolantRadiator: P3[][] = [[
+const coolantRadiator: P3[][] = IS_4X4 ? [[
+  E(-0.2, 0.275, 0.115), [1.4, 1.12, 0.1], [1.47, 1.12, 0.3], [1.47, 1.05, -0.3], [1.47, 0.95, 0.3], [1.47, 0.85, -0.3], [1.47, 0.78, 0.3], [1.38, 0.8, 0.15], E(-0.24, 0.1, 0.075),
+]] : [[
   E(-0.2, 0.275, 0.115), [1.615, 0.69, 0.2], [1.75, 0.72, 0.3], [1.95, 0.68, 0.45], [1.98, 0.66, 0.5], [1.98, 0.62, -0.5], [1.98, 0.53, -0.5], [1.98, 0.5, 0.5], [1.98, 0.43, 0.5], [1.98, 0.4, -0.5], [1.98, 0.36, -0.5], [1.98, 0.36, 0.45],
   [1.95, 0.36, 0.45], [1.78, 0.4, 0.35], [1.6, 0.5, 0.24], E(-0.24, 0.1, 0.075),
 ]]
@@ -134,9 +143,10 @@ const tempColor = (T: number) => tmp.copy(C_COLD).lerp(C_HOT, Math.max(0, Math.m
 
 function PowerStream() {
   const gear = useStore((s) => (s.mode === 'drive' ? s.gear : 0))
-  const paths = useMemo(() => powerPath(gear), [gear])
+  const transfer = useStore((s) => s.transfer)
+  const paths = useMemo(() => (IS_4X4 ? powerPath4x4(gear, transfer) : powerPath(gear)), [gear, transfer])
   return (
-    <Stream key={gear} paths={paths} flow="power" perPath={26} size={0.0045}
+    <Stream key={`${gear}${transfer}`} paths={paths} flow="power" perPath={26} size={0.0045}
       speed={(st) => (runningOf(st) ? 0.3 + Math.min(3, Math.abs(st.mode === 'drive' ? st.drive.engineTorque * st.drive.engineW : 0) / 15000) : 0)}
       weight={(st, p) => (paths.length === 1 ? (runningOf(st) ? 1 : 0) : kin.powerOn ? (p === 0 ? 1 : 1) : 0)} />
   )
@@ -156,13 +166,13 @@ export function Flows() {
       <Stream paths={oilPaths} flow="oil" perPath={10} size={0.006}
         speed={(st) => oilPressure(rpmOf(st), runningOf(st), st.levels.oil) * 0.12}
         weight={(st) => Math.min(1, st.levels.oil / 0.3)} />
-      <Stream paths={gearOilPaths} flow="gearOil" perPath={10} size={0.006}
+      {!IS_4X4 && <Stream paths={gearOilPaths} flow="gearOil" perPath={10} size={0.006}
         speed={(st) => Math.min(1.2, Math.abs(kin.outputW) / 60 + Math.abs(kin.inputW) / 200) * Math.min(1, st.levels.gearOil / 0.3)}
-        weight={(st) => Math.min(1, st.levels.gearOil / 0.4)} />
-      <Stream paths={[AC_HIGH, AC_LOW]} flow="ac" perPath={40} size={0.007}
+        weight={(st) => Math.min(1, st.levels.gearOil / 0.4)} />}
+      {!IS_4X4 && <Stream paths={[AC_HIGH, AC_LOW]} flow="ac" perPath={40} size={0.007}
         speed={(st) => (acCompressorOn(st) && runningOf(st) ? 0.35 + rpmOf(st) / 5000 : 0)}
         weight={(st) => Math.min(1, st.levels.refrigerant / 0.6)}
-        color={(u, st) => { void st; return tmp.copy(C_EXH_HOT).lerp(C_COLD, u > 0.5 ? 1 : Math.max(0, (u - 0.25) / 0.25) * 0.4) }} />
+        color={(u, st) => { void st; return tmp.copy(C_EXH_HOT).lerp(C_COLD, u > 0.5 ? 1 : Math.max(0, (u - 0.25) / 0.25) * 0.4) }} />}
       <Stream paths={coolantEngine} flow="coolant" perPath={30} size={0.008}
         speed={(st) => (runningOf(st) ? (0.15 + rpmOf(st) / 6000) * (st.faults.waterPumpFail ? 0.3 : 1) : 0)}
         weight={(st) => Math.min(1, st.levels.coolant / 0.3)}

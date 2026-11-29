@@ -156,6 +156,7 @@ const S = {
   coolantT: { he: 'טמפ׳ נוזל קירור', en: 'Coolant temp' },
   thermostatOpen: { he: 'פתיחת תרמוסטט', en: 'Thermostat opening' },
   oilP: { he: 'לחץ שמן', en: 'Oil pressure' },
+  transferStop: { he: 'מעבר להילוך כוח (4L) או ממנו: עצרו את הרכב לגמרי, לחצו על המצמד או העבירו לסרק.', en: 'Shifting into or out of low range (4L): stop completely and press the clutch or select neutral.' },
   needClutch: { he: 'לחצו על המצמד (C או הכפתור) לפני החלפת הילוך – אחרת הגלגלים "חורקים". אחורי רק בעצירה.', en: 'Press the clutch (C or the button) before shifting – otherwise it grinds. Reverse only when stopped.' },
   stalled: { he: 'המנוע כבה! המהירות ירדה מתחת לסל״ד הסרק כשהמצמד נעול. התניעו מחדש ולחצו מצמד כשעוצרים.', en: 'Stalled! Speed dropped below idle with the clutch locked. Restart and press the clutch when stopping.' },
   started: { he: 'המנוע הותנע.', en: 'Engine started.' },

@@ -4,7 +4,7 @@
  * gear numbers taken from the active machine profile, overstated claims softened.
  */
 import { SPEC } from '../machines/spec'
-import { GEAR_RATIOS, FINAL_DRIVE, VEHICLE } from '../sim/drivetrain'
+import { GEAR_RATIOS, FINAL_DRIVE, VEHICLE, IS_4X4, N_GEARS } from '../sim/drivetrain'
 import type { L } from './catalog'
 
 const f2 = (x: number) => x.toFixed(2).replace(/\.?0+$/, '')
@@ -805,3 +805,12 @@ export const WARNING_LIGHTS: WarningLight[] = deep([
   "part": "brakeDisc"
  }
 ] as WarningLight[])
+
+/* 4x4 (longitudinal gearbox): the "no direct gear" remark is FWD-specific */
+if (IS_4X4) {
+  const s6 = START_SEQUENCE.find((s) => s.id === 'ice_step_6_cruise')
+  if (s6) s6.what = {
+    he: `בהילוך 4 (יחס ${g4}:1). בתיבה האורכית של הרכב הזה הילוך ${N_GEARS} הוא ישיר (1.000): ציר הכניסה נעול לציר היציאה. אחריו באים תיבת ההעברה (2H/4H/4L) והיחס הסופי בסרן (${fd}:1).`,
+    en: `In 4th (${g4}:1). In this longitudinal gearbox ${N_GEARS}th is direct (1.000): input locked to output. Then come the transfer case (2H/4H/4L) and the axle final drive (${fd}:1).`,
+  }
+}

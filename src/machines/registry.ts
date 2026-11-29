@@ -1,9 +1,10 @@
 import { GENERIC_I4 } from './generic-i4'
 import { SUZUKI_SWIFT_K12C } from './suzuki-swift-k12c'
 import { SUZUKI_VITARA_K14C } from './suzuki-vitara-k14c'
+import { SUZUKI_JIMNY_K15B } from './suzuki-jimny-k15b'
 import type { MachineProfile } from './types'
 
-export const PROFILES: MachineProfile[] = [GENERIC_I4, SUZUKI_SWIFT_K12C, SUZUKI_VITARA_K14C]
+export const PROFILES: MachineProfile[] = [GENERIC_I4, SUZUKI_SWIFT_K12C, SUZUKI_VITARA_K14C, SUZUKI_JIMNY_K15B]
 export const PROFILE_BY_ID: Record<string, MachineProfile> = Object.fromEntries(PROFILES.map((p) => [p.id, p]))
 
 const KEY = 'machine-lab:profile'
