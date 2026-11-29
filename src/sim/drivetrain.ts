@@ -6,33 +6,38 @@
  *   wheel speeds in a turn, torque multiplication through gears (with a stated efficiency),
  *   longitudinal dynamics F = m·a with rolling + aerodynamic resistance.
  *
- * ILLUSTRATIVE (generic values, not a specific production car — labelled in the UI):
- *   torque curve, gear ratios, clutch capacity, brake force, thermal and oil-pressure models.
+ * PARAMETERS come from the active machine profile (src/machines), each marked published / derived / estimated.
+ * ILLUSTRATIVE regardless of profile: clutch model, thermal and oil-pressure models.
  */
 
+import { PROFILE } from '../machines/registry'
+
+const C = PROFILE.chassis, E = PROFILE.engine, T = PROFILE.transmission
+
+/** Vehicle parameters of the active machine profile (see src/machines for provenance). */
 export const VEHICLE = {
-  mass: 1350, // kg
-  wheelRadius: 0.32, // m (dynamic)
-  wheelbase: 2.65, // m
-  track: 1.56, // m
-  crr: 0.012,
-  cdA: 0.65, // m² (Cd ≈ 0.30 × A ≈ 2.2 m²)
+  mass: C.mass.v, // kg
+  wheelRadius: C.wheelRadius.v, // m (dynamic)
+  wheelbase: C.wheelbase.v, // m
+  track: C.track.v, // m
+  crr: C.crr.v,
+  cdA: C.cdA.v, // m²
   rho: 1.2, // kg/m³
   g: 9.81,
-  maxSteer: (35 * Math.PI) / 180, // road-wheel angle of the inner-equivalent bicycle model
-  steeringRatio: 15, // steering-wheel angle / road-wheel angle
-  maxBrakeForce: 9500, // N (≈0.72 g)
-  driveEfficiency: 0.93,
-  engineInertia: 0.16, // kg·m² (crank + flywheel + clutch)
-  clutchCapacity: 320, // N·m
-  idleRpm: 800,
-  redline: 6500,
+  maxSteer: (C.maxSteerDeg.v * Math.PI) / 180, // road-wheel angle of the inner-equivalent bicycle model
+  steeringRatio: C.steeringRatio.v, // steering-wheel angle / road-wheel angle
+  maxBrakeForce: C.maxBrakeForce.v, // N
+  driveEfficiency: C.driveEfficiency.v,
+  engineInertia: C.engineInertia.v, // kg·m² (crank + flywheel + clutch)
+  clutchCapacity: C.clutchCapacity.v, // N·m
+  idleRpm: E.idleRpm.v,
+  redline: E.redline.v,
   stallRpm: 450,
 } as const
 
-/** Illustrative 5-speed manual ratios. Index 0 = reverse, 1..5 = forward. */
-export const GEAR_RATIOS = [-3.17, 3.45, 1.94, 1.29, 0.97, 0.78] as const
-export const FINAL_DRIVE = 4.06
+/** 5-speed manual ratios from the profile. Index 0 = reverse (negative), 1..5 = forward. */
+export const GEAR_RATIOS = [-T.reverse.v, ...T.gears.v] as const
+export const FINAL_DRIVE = T.finalDrive.v
 export type Gear = -1 | 0 | 1 | 2 | 3 | 4 | 5 // -1 = R, 0 = N
 
 export function gearRatio(g: Gear): number {
@@ -44,9 +49,12 @@ export const totalRatio = (g: Gear) => gearRatio(g) * FINAL_DRIVE
 export const rpmToRad = (rpm: number) => (rpm * 2 * Math.PI) / 60
 export const radToRpm = (w: number) => (w * 60) / (2 * Math.PI)
 
-/** Illustrative full-load torque curve of a generic 2.0 L NA petrol engine (N·m). */
-export function fullLoadTorque(rpm: number): number {
-  const pts: [number, number][] = [[0, 0], [600, 120], [1000, 150], [2000, 175], [3000, 190], [4500, 200], [5500, 192], [6500, 170], [7000, 0]]
+const TORQUE_PTS = E.torqueCurve.v
+
+/** Full-load torque curve of the active profile (N·m), linear between points. */
+export const fullLoadTorque = (rpm: number) => interpCurve(TORQUE_PTS, rpm)
+
+export function interpCurve(pts: readonly (readonly [number, number])[], rpm: number): number {
   if (rpm <= 0) return 0
   for (let i = 1; i < pts.length; i++) {
     if (rpm <= pts[i][0]) {

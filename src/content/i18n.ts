@@ -1,4 +1,5 @@
 import type { L, Lang } from './catalog'
+import { SPEC } from '../machines/spec'
 import type { Stroke } from '../sim/engine'
 
 export type Level = 'beginner' | 'intermediate' | 'engineer'
@@ -21,12 +22,12 @@ export const STROKE_TEXT: Record<Stroke, Record<Level, L>> = {
   intake: {
     beginner: { he: 'הבוכנה יורדת ושואבת אוויר ודלק דרך שסתום היניקה הפתוח – כמו מזרק שנמשך לאחור.', en: 'The piston moves down and draws in air and fuel through the open intake valve – like pulling back a syringe.' },
     intermediate: { he: 'גל הארכובה מושך את הבוכנה מ-TDC ל-BDC. הלחץ בצילינדר יורד מתחת ללחץ בסעפת, והתערובת זורמת פנימה. שסתום היניקה נסגר מעט אחרי BDC.', en: 'The crank pulls the piston from TDC to BDC. Cylinder pressure falls below manifold pressure and the charge flows in. The intake valve closes a little after BDC.' },
-    engineer: { he: '0°–180° במחזור. IVO −10°, IVC 220° (להמחשה). נפח נשאב ≈ 0.5 ל׳ לצילינדר; מילוי בפועל תלוי ביעילות נפחית (VE) ובלחץ הסעפת.', en: '0°–180° of cycle. IVO −10°, IVC 220° (illustrative). Swept ≈ 0.5 L per cylinder; actual charge depends on volumetric efficiency and manifold pressure.' },
+    engineer: { he: `0°–180° במחזור. IVO −10°, IVC 220° (להמחשה). נפח נשאב ≈ ${SPEC.litresPerCyl} ל׳ לצילינדר; מילוי בפועל תלוי ביעילות נפחית (VE) ובלחץ הסעפת.`, en: `0°–180° of cycle. IVO −10°, IVC 220° (illustrative). Swept ≈ ${SPEC.litresPerCyl} L per cylinder; actual charge depends on volumetric efficiency and manifold pressure.` },
   },
   compression: {
     beginner: { he: 'כל השסתומים סגורים. הבוכנה עולה ודוחסת את התערובת למקום קטן.', en: 'All valves are closed. The piston rises and squeezes the mixture into a small space.' },
     intermediate: { he: 'דחיסה מעלה את הלחץ והטמפרטורה של התערובת, כך שהבעירה תפיק יותר עבודה. קצת לפני TDC המצת יורה.', en: 'Compression raises charge pressure and temperature so combustion yields more work. Shortly before TDC the plug fires.' },
-    engineer: { he: '180°–360°. יחס דחיסה נומינלי 10.5:1. בקירוב אדיאבטי: p₂/p₁ = r^γ. הצתה ב-350° (10° לפני TDC, להמחשה).', en: '180°–360°. Nominal CR 10.5:1. Adiabatic approx: p₂/p₁ = r^γ. Spark at 350° (10° BTDC, illustrative).' },
+    engineer: { he: `180°–360°. יחס דחיסה נומינלי ${SPEC.cr}:1. בקירוב אדיאבטי: p₂/p₁ = r^γ. הצתה ב-350° (10° לפני TDC, להמחשה).`, en: `180°–360°. Nominal CR ${SPEC.cr}:1. Adiabatic approx: p₂/p₁ = r^γ. Spark at 350° (10° BTDC, illustrative).` },
   },
   power: {
     beginner: { he: 'התערובת בוערת, הגזים החמים מתפשטים ודוחפים את הבוכנה בכוח למטה – זה מה שמניע את הרכב!', en: 'The mixture burns, hot gases expand and shove the piston down – this is what drives the car!' },
@@ -43,7 +44,7 @@ export const STROKE_TEXT: Record<Stroke, Record<Level, L>> = {
 const S = {
   appTitle: { he: 'מעבדת הרכב התלת-ממדית', en: '3D Automotive Lab' },
   vehicle: { he: 'רכב', en: 'Vehicle' },
-  vehicleIce: { he: 'סדאן · בנזין 2.0 ל׳ 4 בטור · הנעה קדמית', en: 'Sedan · 2.0 L I4 petrol · FWD' },
+  vehicleIce: SPEC.name,
   vehicleEv: { he: 'רכב חשמלי (שלב 5)', en: 'Electric vehicle (phase 5)' },
   level: { he: 'רמה', en: 'Level' },
   beginner: { he: 'מתחיל', en: 'Beginner' },

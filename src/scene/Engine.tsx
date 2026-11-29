@@ -27,6 +27,13 @@ const CAM_Y = DECK + CAM_LOCAL * Math.cos(TILT)
 const CAM_Z = VDZ + CAM_LOCAL * Math.sin(TILT)
 const TIMING_X = -0.228
 const COMPRESSION_HEIGHT = 0.03
+/**
+ * The block top (DECK) is fixed so manifolds and flows stay put for every profile.
+ * The crank axis is raised by Y0 so the piston crown still reaches the deck at TDC
+ * for the profile's real stroke and rod length (Y0 ≈ 0 for the original geometry).
+ */
+const Y0 = DECK - (CRANK_RADIUS + GEOMETRY.rodLength + COMPRESSION_HEIGHT + 0.002)
+const BORE_R = GEOMETRY.bore / 2 - 0.0005
 const rad = THREE.MathUtils.degToRad
 
 const crank = () => useStore.getState().crankDeg
@@ -39,7 +46,7 @@ function Crankshaft() {
   const sprocket = useMemo(() => sprocketGeometry(0.022, 20, 0.012), [])
   const mats = useMemo(() => ({ steel: M.steel(), dark: M.darkSteel() }), [])
   return (
-    <Part id="crankshaft:0" inEngine explode={[0, -0.04, 0]} label={{ at: [-0.05, -0.07, 0.1], view: 'engine' }}>
+    <Part id="crankshaft:0" inEngine position={[0, Y0, 0]} explode={[0, -0.04, 0]} label={{ at: [-0.05, -0.07, 0.1], view: 'engine' }}>
       <group ref={rot}>
         {/* main journals + snout */}
         <mesh rotation={[0, 0, Math.PI / 2]} material={mats.steel}><cylinderGeometry args={[0.018, 0.018, 0.47, 20]} /></mesh>
@@ -95,9 +102,9 @@ function PistonAndRod({ cyl }: { cyl: number }) {
   useFrame(() => {
     const a = cylinderPhase(crank(), cyl) % 360
     const x = pistonPinHeight(a)
-    if (piston.current) piston.current.position.y = x
+    if (piston.current) piston.current.position.y = x + Y0
     const pin = crankPin(a)
-    if (rod.current) { rod.current.position.set(0, pin.y, pin.z); rod.current.rotation.x = rodAngle(a) }
+    if (rod.current) { rod.current.position.set(0, pin.y + Y0, pin.z); rod.current.rotation.x = rodAngle(a) }
   })
   const l = GEOMETRY.rodLength
   const mats = useMemo(() => ({ alu: M.alu(), steel: M.steel(), ring: M.darkSteel(), rod: M.darkSteel() }), [])
@@ -105,9 +112,9 @@ function PistonAndRod({ cyl }: { cyl: number }) {
     <>
       <Part id={`piston:${cyl}`} inEngine position={[CYL_X[i], 0, 0]} label={cyl === 1 ? { at: [0, 0.14, 0.075], view: 'engine' } : undefined}>
         <group ref={piston}>
-          <mesh position={[0, 0.0025, 0]} material={mats.alu}><cylinderGeometry args={[0.0425, 0.0425, 0.055, 40]} /></mesh>
+          <mesh position={[0, 0.0025, 0]} material={mats.alu}><cylinderGeometry args={[BORE_R, BORE_R, 0.055, 40]} /></mesh>
           {[0.023, 0.017, 0.011].map((y) => (
-            <mesh key={y} position={[0, y, 0]} material={mats.ring}><cylinderGeometry args={[0.0428, 0.0428, 0.0025, 40]} /></mesh>
+            <mesh key={y} position={[0, y, 0]} material={mats.ring}><cylinderGeometry args={[BORE_R + 0.0003, BORE_R + 0.0003, 0.0025, 40]} /></mesh>
           ))}
           <mesh rotation={[0, 0, Math.PI / 2]} material={mats.steel}><cylinderGeometry args={[0.0105, 0.0105, 0.064, 16]} /></mesh>
         </group>
@@ -184,8 +191,8 @@ function TimingChain() {
   const curve = useMemo(() => {
     const rk = 0.027, Rc = 0.049
     const pts: [number, number][] = [
-      [-rk, 0], [0, -rk], [CAM_Y - 0.01, -CAM_Z - Rc], [CAM_Y + Rc, -CAM_Z], [CAM_Y + Rc * 0.8, 0],
-      [CAM_Y + Rc, CAM_Z], [CAM_Y - 0.01, CAM_Z + Rc], [0, rk],
+      [Y0 - rk, 0], [Y0, -rk], [CAM_Y - 0.01, -CAM_Z - Rc], [CAM_Y + Rc, -CAM_Z], [CAM_Y + Rc * 0.8, 0],
+      [CAM_Y + Rc, CAM_Z], [CAM_Y - 0.01, CAM_Z + Rc], [Y0, rk],
     ]
     return new THREE.CatmullRomCurve3(pts.map(([y, z]) => new THREE.Vector3(0, y, z)), true, 'centripetal')
   }, [])
@@ -226,7 +233,7 @@ function Block() {
       </mesh>
       {CYL_X.map((x) => (
         <mesh key={x} position={[x, (DECK + 0.09) / 2, 0]} material={mat}>
-          <cylinderGeometry args={[0.044, 0.044, DECK - 0.09, 36, 1, true]} />
+          <cylinderGeometry args={[BORE_R + 0.0015, BORE_R + 0.0015, DECK - 0.09, 36, 1, true]} />
         </mesh>
       ))}
     </Part>
@@ -384,7 +391,7 @@ function CylinderCharge({ cyl }: { cyl: number }) {
     const m = ref.current
     if (m) {
       m.visible = show
-      const top = pistonPinHeight(ph % 360) + COMPRESSION_HEIGHT
+      const top = pistonPinHeight(ph % 360) + COMPRESSION_HEIGHT + Y0
       const h = Math.max(0.001, DECK - top)
       m.scale.set(1, h, 1)
       m.position.set(x, top + h / 2, 0)
@@ -402,7 +409,7 @@ function CylinderCharge({ cyl }: { cyl: number }) {
   return (
     <group>
       <mesh ref={ref} material={mat} raycast={() => {}}>
-        <cylinderGeometry args={[0.0415, 0.0415, 1, 32, 1]} />
+        <cylinderGeometry args={[BORE_R - 0.001, BORE_R - 0.001, 1, 32, 1]} />
       </mesh>
       <mesh ref={spark} position={[x, DECK - 0.004, 0]} material={sparkMat} raycast={() => {}}>
         <sphereGeometry args={[0.009, 12, 12]} />

@@ -1,0 +1,33 @@
+import { GENERIC_I4 } from './generic-i4'
+import { SUZUKI_SWIFT_K12C } from './suzuki-swift-k12c'
+import type { MachineProfile } from './types'
+
+export const PROFILES: MachineProfile[] = [GENERIC_I4, SUZUKI_SWIFT_K12C]
+export const PROFILE_BY_ID: Record<string, MachineProfile> = Object.fromEntries(PROFILES.map((p) => [p.id, p]))
+
+const KEY = 'machine-lab:profile'
+
+/** Resolve the active profile once, at load: ?m=<id> → saved choice → generic. */
+function resolve(): MachineProfile {
+  try {
+    const q = new URLSearchParams(globalThis.location?.search ?? '').get('m')
+    if (q && PROFILE_BY_ID[q]) return PROFILE_BY_ID[q]
+    const saved = globalThis.localStorage?.getItem(KEY)
+    if (saved && PROFILE_BY_ID[saved]) return PROFILE_BY_ID[saved]
+  } catch { /* storage may be blocked */ }
+  return GENERIC_I4
+}
+
+export const PROFILE: MachineProfile = resolve()
+
+/**
+ * Switching profiles rebuilds every geometry and constant, so the page reloads with the new id.
+ * (All sim modules read PROFILE once at import; a reload keeps them consistent.)
+ */
+export function switchProfile(id: string) {
+  if (!PROFILE_BY_ID[id] || id === PROFILE.id) return
+  try { globalThis.localStorage?.setItem(KEY, id) } catch { /* ignore */ }
+  const u = new URL(globalThis.location.href)
+  u.searchParams.set('m', id)
+  globalThis.location.assign(u.toString())
+}

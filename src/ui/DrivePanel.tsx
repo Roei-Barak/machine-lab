@@ -17,7 +17,7 @@ function Tach({ rpm, kmh }: { rpm: number; kmh: number }) {
   const a0 = -220, a1 = 40
   const ang = a0 + (Math.min(rpm, 7000) / 7000) * (a1 - a0)
   const pt = (deg: number, r: number) => [50 + r * Math.cos((deg * Math.PI) / 180), 50 + r * Math.sin((deg * Math.PI) / 180)]
-  const red = pt(a0 + (6500 / 7000) * (a1 - a0), 40)
+  const red = pt(a0 + (VEHICLE.redline / 7000) * (a1 - a0), 40)
   const end = pt(a1, 40)
   const [nx, ny] = pt(ang, 34)
   return (

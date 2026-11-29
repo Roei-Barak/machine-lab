@@ -1,0 +1,71 @@
+import { describe, it, expect } from 'vitest'
+import { PROFILES } from './registry'
+import { SUZUKI_SWIFT_K12C as S } from './suzuki-swift-k12c'
+import { tyreStaticRadius, torqueFromPower, type Sourced } from './types'
+import { interpCurve } from '../sim/drivetrain'
+
+function walk(o: unknown, out: Sourced<unknown>[] = []): Sourced<unknown>[] {
+  if (o && typeof o === 'object') {
+    const r = o as Record<string, unknown>
+    if ('v' in r && 'p' in r) out.push(r as unknown as Sourced<unknown>)
+    else Object.values(r).forEach((x) => walk(x, out))
+  }
+  return out
+}
+
+describe('machine profiles — provenance integrity', () => {
+  for (const P of PROFILES) {
+    it(`${P.id}: every published/derived value cites a listed source or explains itself`, () => {
+      const ids = new Set(P.sources.map((s) => s.id))
+      for (const f of walk({ e: P.engine, t: P.transmission, c: P.chassis })) {
+        if (f.p === 'published') expect(f.src && ids.has(f.src), JSON.stringify(f)).toBe(true)
+        if (f.p === 'derived') expect(f.note, JSON.stringify(f)).toBeTruthy()
+      }
+    })
+    it(`${P.id}: a real profile has sources; a generic one has none published`, () => {
+      const fields = walk({ e: P.engine, t: P.transmission, c: P.chassis })
+      if (P.real) expect(P.sources.length).toBeGreaterThan(0)
+      else expect(fields.some((f) => f.p === 'published')).toBe(false)
+    })
+    it(`${P.id}: torque curve is consistent with stated peak torque`, () => {
+      const pk = P.engine.peakTorque.v
+      expect(interpCurve(P.engine.torqueCurve.v, pk.rpm)).toBeCloseTo(pk.nm, 0)
+      const max = Math.max(...P.engine.torqueCurve.v.map((p) => p[1]))
+      expect(max).toBeCloseTo(pk.nm, 0)
+    })
+  }
+})
+
+describe('Suzuki Swift 1.2 — numbers reproduce the spec sheet', () => {
+  it('displacement from bore × stroke = 1,242 cm³ (published)', () => {
+    const cc = (Math.PI / 4) * S.engine.bore.v ** 2 * S.engine.stroke.v * 4 * 1e6
+    expect(Math.round(cc)).toBe(1242)
+  })
+  it('curve gives 66 kW at 6,000 rpm (published peak power)', () => {
+    const T = interpCurve(S.engine.torqueCurve.v, 6000)
+    const kw = (T * 6000 * 2 * Math.PI) / 60 / 1000
+    expect(kw).toBeCloseTo(66, 0)
+    expect(torqueFromPower(66, 6000)).toBeCloseTo(105.0, 1)
+  })
+  it('175/65R15 static radius ≈ 304 mm', () => {
+    expect(tyreStaticRadius('175/65R15') * 1000).toBeCloseTo(304.25, 1)
+  })
+  it('drag-limited top speed in 5th lands near the commonly quoted ~180 km/h', () => {
+    const r = S.chassis.wheelRadius.v, i = S.transmission.gears.v[4] * S.transmission.finalDrive.v
+    const m = S.chassis.mass.v, cdA = S.chassis.cdA.v, crr = S.chassis.crr.v, eta = S.chassis.driveEfficiency.v
+    let vTop = 0
+    for (let v = 10; v < 80; v += 0.1) {
+      const rpm = (v / r) * i * 60 / (2 * Math.PI)
+      const drive = (interpCurve(S.engine.torqueCurve.v, rpm) * i * eta) / r
+      const resist = crr * m * 9.81 + 0.5 * 1.2 * cdA * v * v
+      if (drive >= resist) vTop = v
+    }
+    const kmh = vTop * 3.6
+    expect(kmh).toBeGreaterThan(165)
+    expect(kmh).toBeLessThan(195)
+  })
+  it('derived steering angle from 4.8 m turning circle ≈ 36°', () => {
+    expect(S.chassis.maxSteerDeg.v).toBeGreaterThan(34)
+    expect(S.chassis.maxSteerDeg.v).toBeLessThan(38)
+  })
+})

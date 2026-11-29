@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { SPEC } from '../machines/spec'
 import { useStore, RPM_MIN, RPM_MAX, RPM_IDLE, RPM_HIGH, TIME_SCALES, effectiveRpm } from '../state/store'
 import { t, STROKE_COLOR, STROKE_NAME } from '../content/i18n'
 import { DriveControls, DriveReadouts } from './DrivePanel'
@@ -126,7 +127,7 @@ function Readouts() {
     <div className="min-w-60 rounded-lg border border-ink-700 bg-ink-850 p-2">
       <div className="mb-1 flex items-center justify-between">
         <span className="badge-calc">{t('calculated', lang)}</span>
-        <span className="text-[10px] text-slate-500">2.0L I4 · 86×86 mm</span>
+        <span className="text-[10px] text-slate-500">{SPEC.litres}L I4 · {SPEC.boreMm}×{SPEC.strokeMm} mm</span>
       </div>
       <Row k={t('rpm', lang)} v={String(eff)} u="rpm" />
       <Row k={t('camRpm', lang)} v={String(eff / 2)} u="rpm" />

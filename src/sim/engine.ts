@@ -7,6 +7,8 @@
  *   - camshaft angle (exactly half crank angle)
  *   - displacement, mean piston speed, firing frequency
  *
+ * GEOMETRY comes from the active machine profile (published / derived / estimated per field).
+ *
  * WHAT IS ILLUSTRATIVE (typical textbook values, not a specific production engine):
  *   - valve-event angles (IVO/IVC/EVO/EVC), lift profile shape, spark advance,
  *     combustion-glow duration. They are labelled as such in the UI.
@@ -14,13 +16,16 @@
  * Angles in degrees. Phase 0° of a cylinder = piston at TDC at the start of its intake stroke.
  */
 
+import { PROFILE } from '../machines/registry'
+
+/** Geometry of the active machine profile (see src/machines). */
 export const GEOMETRY = {
-  bore: 0.086, // m
-  stroke: 0.086, // m (square engine)
-  rodLength: 0.143, // m, centre-to-centre
-  compressionRatio: 10.5, // nominal, used for annotation only
+  bore: PROFILE.engine.bore.v, // m
+  stroke: PROFILE.engine.stroke.v, // m
+  rodLength: PROFILE.engine.rodLength.v, // m, centre-to-centre
+  compressionRatio: PROFILE.engine.compressionRatio.v, // nominal, used for annotation only
   cylinders: 4,
-  cylinderPitch: 0.095, // m, bore spacing
+  cylinderPitch: PROFILE.engine.cylinderPitch.v, // m, bore spacing
 } as const
 
 export const CRANK_RADIUS = GEOMETRY.stroke / 2

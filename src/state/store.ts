@@ -12,9 +12,9 @@ import { FAULTS, FAULT_BY_ID, type FaultId, type Fluid } from '../content/faults
 import { oilPressure, thermostatOpening, type DriveMods } from '../sim/drivetrain'
 
 export const RPM_MIN = 700
-export const RPM_MAX = 6500
-export const RPM_IDLE = 800
-export const RPM_HIGH = 6000
+export const RPM_MAX = VEHICLE.redline
+export const RPM_IDLE = VEHICLE.idleRpm
+export const RPM_HIGH = Math.round((VEHICLE.redline - 500) / 100) * 100
 export const TIME_SCALES = [1, 0.1, 0.02, 0.005] as const
 
 export type ViewLevel = 'vehicle' | 'engine' | 'drivetrain'

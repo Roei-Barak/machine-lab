@@ -1,4 +1,5 @@
 import type { L } from './catalog'
+import { SPEC } from '../machines/spec'
 import { COMPONENT_BY_TYPE, defaultInstance } from './catalog'
 import type { AppState } from '../state/store'
 
@@ -78,11 +79,11 @@ export const DEMOS: Record<string, Demo> = {
     keep: DRIVELINE,
     steps: [
       { mode: 'drive', patch: driveSetup({ gear: 1, throttle: 0.55, steer: 0, flows: flowsOnly({ power: true }) }), hold: { throttle: true }, focus: 'gearSet:0', dur: 5,
-        caption: { he: 'הילוך 1 (3.45:1): גלגל שיניים קטן מסובב גדול – הרבה מומנט, מהירות נמוכה.', en: '1st (3.45:1): a small gear drives a big one – lots of torque, low speed.' } },
-      { patch: { gear: 2 }, hold: { throttle: true }, dur: 4, caption: { he: 'הילוך 2 (1.94:1): השרוול זז אל גלגל השיניים הבא. הסל״ד יורד.', en: '2nd (1.94:1): the sleeve slides to the next gear. RPM drops.' } },
-      { patch: { gear: 3 }, hold: { throttle: true }, dur: 4, caption: { he: 'הילוך 3 (1.29:1). שימו לב: כל זוגות גלגלי השיניים תמיד משולבים ומסתובבים – רק אחד "נעול" לגל.', en: '3rd (1.29:1). Note: every gear pair is always meshed and spinning – only one is locked to the shaft.' } },
-      { patch: { gear: 4 }, hold: { throttle: true }, dur: 4, caption: { he: 'הילוך 4 (0.97:1): כמעט 1:1.', en: '4th (0.97:1): almost 1:1.' } },
-      { patch: { gear: 5, throttle: 0.4 }, hold: { throttle: true }, dur: 5, caption: { he: 'הילוך 5 (0.78:1, "אוברדרייב"): גל היציאה מהיר מגל הכניסה.', en: '5th (0.78:1, overdrive): the output shaft turns faster than the input.' } },
+        caption: { he: `הילוך 1 (${SPEC.gear(1)}:1): גלגל שיניים קטן מסובב גדול – הרבה מומנט, מהירות נמוכה.`, en: `1st (${SPEC.gear(1)}:1): a small gear drives a big one – lots of torque, low speed.` } },
+      { patch: { gear: 2 }, hold: { throttle: true }, dur: 4, caption: { he: `הילוך 2 (${SPEC.gear(2)}:1): השרוול זז אל גלגל השיניים הבא. הסל״ד יורד.`, en: `2nd (${SPEC.gear(2)}:1): the sleeve slides to the next gear. RPM drops.` } },
+      { patch: { gear: 3 }, hold: { throttle: true }, dur: 4, caption: { he: `הילוך 3 (${SPEC.gear(3)}:1). שימו לב: כל זוגות גלגלי השיניים תמיד משולבים ומסתובבים – רק אחד "נעול" לגל.`, en: `3rd (${SPEC.gear(3)}:1). Note: every gear pair is always meshed and spinning – only one is locked to the shaft.` } },
+      { patch: { gear: 4 }, hold: { throttle: true }, dur: 4, caption: { he: `הילוך 4 (${SPEC.gear(4)}:1): קרוב ל-1:1.`, en: `4th (${SPEC.gear(4)}:1): close to 1:1.` } },
+      { patch: { gear: 5, throttle: 0.4 }, hold: { throttle: true }, dur: 5, caption: { he: `הילוך 5 (${SPEC.gear(5)}:1, "אוברדרייב"): גל היציאה מהיר מגל הכניסה.`, en: `5th (${SPEC.gear(5)}:1, overdrive): the output shaft turns faster than the input.` } },
       { patch: { throttle: 0, brake: 0.8, gear: 0 }, hold: { brake: true }, dur: 5, caption: { he: 'בלימה וסרק.', en: 'Braking, neutral.' } },
     ],
     loop: true,

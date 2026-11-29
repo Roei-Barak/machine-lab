@@ -2,6 +2,7 @@
  * Educational content + hierarchy metadata.
  * Part instance ids look like "<type>:<instance>", e.g. "piston:1", "wheel:fl".
  */
+import { SPEC } from '../machines/spec'
 export type L = { he: string; en: string }
 export type Lang = 'he' | 'en'
 
@@ -56,7 +57,7 @@ export const COMPONENTS: ComponentInfo[] = [
     failure: { he: 'סדק (למשל מהתחממות-יתר או קפיאת נוזל קירור) עלול לגרום לדליפות ולאיבוד דחיסה.', en: 'A crack (e.g. from overheating or frozen coolant) can cause leaks and loss of compression.' },
     behavior: { he: 'מתחמם לטמפ׳ עבודה של כ-90°C ומתרחב מעט; מעביר רעידות לתושבות המנוע.', en: 'Warms to ~90 °C operating temperature and expands slightly; passes vibration into the engine mounts.' },
     location: { he: 'במרכז תא המנוע, מתחת לראש המנוע.', en: 'Centre of the engine bay, below the cylinder head.' },
-    engineering: { he: 'קדח 86 מ״מ × מהלך 86 מ״מ × 4 = 1,998 סמ״ק (נפח מחושב).', en: 'Bore 86 mm × stroke 86 mm × 4 = 1,998 cc (calculated swept volume).' },
+    engineering: { he: `קדח ${SPEC.boreMm} מ״מ × מהלך ${SPEC.strokeMm} מ״מ × 4 = ${SPEC.cc} סמ״ק (נפח מחושב).`, en: `Bore ${SPEC.boreMm} mm × stroke ${SPEC.strokeMm} mm × 4 = ${SPEC.cc} cc (calculated swept volume).` },
   }),
   c({
     type: 'cylinderHead', system: 'engineCore', status: 'static',
@@ -93,7 +94,7 @@ export const COMPONENTS: ComponentInfo[] = [
     failure: { he: 'טבעות שחוקות עלולות לגרום לשריפת שמן ולאובדן דחיסה; התחממות-יתר קשה עלולה לגרום להיתפסות.', en: 'Worn rings can cause oil burning and compression loss; severe overheating can cause seizure.' },
     behavior: { he: 'מאיצה ומאטה פעמיים בכל סיבוב – עוצרת רגעית בנקודה המתה העליונה ובתחתונה.', en: 'Accelerates and decelerates twice per revolution – momentarily stops at TDC and BDC.' },
     location: { he: 'בתוך כל אחד מארבעת הצילינדרים.', en: 'Inside each of the four cylinders.' },
-    engineering: { he: 'מיקום: x = r·cosθ + √(l² − r²·sin²θ), r = 43 מ״מ, l = 143 מ״מ. מהירות בוכנה ממוצעת = 2·S·n/60.', en: 'Position: x = r·cosθ + √(l² − r²·sin²θ), r = 43 mm, l = 143 mm. Mean piston speed = 2·S·n/60.' },
+    engineering: { he: `מיקום: x = r·cosθ + √(l² − r²·sin²θ), r = ${SPEC.crankRMm} מ״מ, l = ${SPEC.rodMm} מ״מ. מהירות בוכנה ממוצעת = 2·S·n/60.`, en: `Position: x = r·cosθ + √(l² − r²·sin²θ), r = ${SPEC.crankRMm} mm, l = ${SPEC.rodMm} mm. Mean piston speed = 2·S·n/60.` },
   }),
   c({
     type: 'connectingRod', system: 'engineCore', status: 'animated',
@@ -371,7 +372,7 @@ export const COMPONENTS: ComponentInfo[] = [
     how: { he: 'כל הזוגות משולבים תמיד. גלגלי השיניים על גל היציאה מסתובבים חופשי, עד שסינכרון נועל אחד מהם לגל. בהילוך אחורי גלגל ביניים הופך את כיוון הסיבוב.', en: 'All pairs are always meshed. Output-shaft gears spin freely until a synchroniser locks one to the shaft. In reverse an idler gear flips the direction.' },
     connects: ['clutch', 'synchronizer', 'finalDrive'],
     failure: { he: 'שחיקת שיניים או מסבים גורמת ליללה בהילוך מסוים.', en: 'Worn teeth or bearings cause whine in a specific gear.' },
-    behavior: { he: 'יחסים (להמחשה): 1=3.45, 2=1.94, 3=1.29, 4=0.97, 5=0.78, R=3.17. גודל גלגלי השיניים בתלת-ממד נגזר מהיחסים.', en: 'Ratios (illustrative): 1=3.45, 2=1.94, 3=1.29, 4=0.97, 5=0.78, R=3.17. 3D gear sizes are derived from these ratios.' },
+    behavior: { he: `יחסים (${SPEC.ratiosNote.he}): 1=${SPEC.gear(1)}, 2=${SPEC.gear(2)}, 3=${SPEC.gear(3)}, 4=${SPEC.gear(4)}, 5=${SPEC.gear(5)}, R=${SPEC.reverse}. גודל גלגלי השיניים בתלת-ממד נגזר מהיחסים.`, en: `Ratios (${SPEC.ratiosNote.en}): 1=${SPEC.gear(1)}, 2=${SPEC.gear(2)}, 3=${SPEC.gear(3)}, 4=${SPEC.gear(4)}, 5=${SPEC.gear(5)}, R=${SPEC.reverse}. 3D gear sizes are derived from these ratios.` },
     location: { he: 'בתוך בית התיבה.', en: 'Inside the transaxle case.' },
     engineering: { he: 'ω_out = ω_in / i ; T_out = T_in · i · η. רדיוסי הזוג: r_in = a/(1+i), r_out = a·i/(1+i).', en: 'ω_out = ω_in / i ; T_out = T_in · i · η. Pair radii: r_in = a/(1+i), r_out = a·i/(1+i).' },
   }),
@@ -393,7 +394,7 @@ export const COMPONENTS: ComponentInfo[] = [
     what: { he: 'גלגל שיניים קטן בקצה גל היציאה שמסובב גלגל כתר גדול על בית הדיפרנציאל.', en: 'A small gear at the end of the output shaft driving a large ring gear on the differential case.' },
     purpose: { he: 'הורדת מהירות ומכפלת מומנט קבועה לכל ההילוכים.', en: 'A fixed speed reduction and torque multiplication for every gear.' },
     howSimple: { he: 'עוד "הילוך" קבוע לפני הגלגלים.', en: 'One more fixed “gear” before the wheels.' },
-    how: { he: 'יחס 4.06:1 (להמחשה). יחס כולל = יחס הילוך × יחס סופי.', en: 'Ratio 4.06:1 (illustrative). Overall ratio = gear ratio × final drive.' },
+    how: { he: `יחס ${SPEC.finalDrive}:1 (${SPEC.ratiosNote.he}). יחס כולל = יחס הילוך × יחס סופי.`, en: `Ratio ${SPEC.finalDrive}:1 (${SPEC.ratiosNote.en}). Overall ratio = gear ratio × final drive.` },
     connects: ['gearSet', 'differential'],
     failure: { he: 'בלאי – רעש יללה שמשתנה עם המהירות.', en: 'Wear – a whine that changes with speed.' },
     behavior: { he: 'מסתובב תמיד כשהרכב נוסע, גם בסרק.', en: 'Turns whenever the car moves, even in neutral.' },
