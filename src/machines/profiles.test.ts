@@ -69,3 +69,13 @@ describe('Suzuki Swift 1.2 — numbers reproduce the spec sheet', () => {
     expect(S.chassis.maxSteerDeg.v).toBeLessThan(38)
   })
 })
+
+describe('academy content', () => {
+  it('has every ${placeholder} filled and no leftover track/EV-only wording', async () => {
+    const A = await import('../content/academy')
+    const text = JSON.stringify([A.GLOSSARY, A.QUIZ, A.START_SEQUENCE, A.MAINTENANCE, A.WARNING_LIGHTS])
+    expect(text).not.toMatch(/\$\{/)
+    expect(text).not.toMatch(/על המסלול|on the track/)
+    expect(A.QUIZ.every((q) => q.correct >= 0 && q.correct < q.options.length)).toBe(true)
+  })
+})

@@ -167,7 +167,9 @@ const S = {
   linkAnim: { he: 'אנימציה', en: 'Animation' },
   linkArticle: { he: 'מאמר', en: 'Article' },
   linksNote: { he: 'קישורים חיצוניים, ייפתחו בכרטיסייה חדשה.', en: 'External links, open in a new tab.' },
-  illustrativeModel: { he: 'מודל: מחושב מפיזיקה; עקומת מומנט, יחסים ותרמיקה – להמחשה', en: 'Model: physics-based; torque curve, ratios & thermal – illustrative' },
+  illustrativeModel: SPEC.real
+    ? { he: 'מודל: מחושב מפיזיקה; יחסי הילוכים מפורסמים, עקומת מומנט משוערת, תרמיקה להמחשה', en: 'Model: physics-based; published gear ratios, estimated torque curve, illustrative thermal' }
+    : { he: 'מודל: מחושב מפיזיקה; עקומת מומנט, יחסים ותרמיקה – להמחשה', en: 'Model: physics-based; torque curve, ratios & thermal – illustrative' },
   kmh: { he: 'קמ״ש', en: 'km/h' },
   batteryDead: { he: 'המצבר ריק – המתנע לא מסתובב. (תקלה פעילה: "מצבר ריק")', en: 'Battery flat – the starter won’t turn. (Active fault: “Flat battery”)' },
   flow_gearOil: { he: 'שמן תיבה (התזה מגלגלי השיניים)', en: 'Gear oil (splashed by the gears)' },

@@ -9,11 +9,11 @@
   --color-ink-800: #141d2b;
   --color-ink-700: #1e2a3c;
   --color-ink-600: #2b3a52;
-  --color-accent: #facc15;
+  --color-accent: #f59e0b;
   --color-cyan: #38bdf8;
 }
 
-html, body, #root { height: 100%; margin: 0; background: #0a0e15; color: #e2e8f0; }
+html, body, #root { height: 100%; margin: 0; background: #070a10; color: #e2e8f0; }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
 * { scrollbar-width: thin; scrollbar-color: #2b3a52 transparent; }
 
@@ -24,7 +24,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overs
   padding: 3px 8px; white-space: nowrap; cursor: pointer;
   backdrop-filter: blur(4px); transition: border-color .15s, color .15s;
 }
-.part-label:hover { border-color: #facc15; color: #facc15; }
+.part-label:hover { border-color: #f59e0b; color: #f59e0b; }
 
 .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-ink-600 bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-cyan; }
 .btn-on { @apply border-accent bg-accent/15 text-accent hover:text-accent; }
@@ -34,4 +34,4 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overs
 .chip { @apply inline-flex items-center rounded-full border border-ink-600 bg-ink-800 px-2 py-0.5 text-[11px] text-slate-300 hover:border-accent hover:text-accent cursor-pointer; }
 .badge-calc { @apply rounded bg-emerald-500/15 px-1.5 py-px text-[10px] font-semibold text-emerald-300; }
 .badge-ill { @apply rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-semibold text-amber-300; }
-input[type=range] { accent-color: #facc15; }
+input[type=range] { accent-color: #f59e0b; }

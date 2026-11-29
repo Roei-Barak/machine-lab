@@ -6,7 +6,10 @@ import type { Gear } from './sim/drivetrain'
 import { t } from './content/i18n'
 import { COMPONENT_BY_TYPE, typeOf, instanceLabel } from './content/catalog'
 import type { StrKey } from './content/i18n'
-import { TopBar } from './ui/TopBar'
+import { TopBar, type Drawer } from './ui/TopBar'
+import { DataSheet } from './ui/DataSheet'
+import { AcademyPanel } from './ui/AcademyPanel'
+import { X, ChevronDown, ChevronUp } from 'lucide-react'
 import { SystemsPanel } from './ui/SystemsPanel'
 import { InfoPanel } from './ui/InfoPanel'
 import { BottomBar } from './ui/BottomBar'
@@ -113,16 +116,12 @@ function Legend() {
   const show = useStore((s) => s.showLegend)
   if (!show) return null
   const items: [string, string][] = [
-    ['#3b82f6', t('lgAir', lang)], ['#8b5cf6', t('lgComp', lang)], ['#ff6a00', t('lgHot', lang)],
-    ['#a8a29e', t('lgExh', lang)], ['#fde047', t('lgFuel', lang)], ['#7dff9a', t('lgElec', lang)], ['#facc15', t('lgSel', lang)],
-    ['#f59e0b', t('flow_oil', lang)], ['#22d3ee', t('flow_coolant', lang)],
+    ['#3b82f6', t('lgAir', lang)], ['#ff6a00', t('lgHot', lang)], ['#a8a29e', t('lgExh', lang)], ['#fde047', t('lgFuel', lang)],
+    ['#7dff9a', t('lgElec', lang)], ['#f59e0b', t('flow_oil', lang)], ['#22d3ee', t('flow_coolant', lang)],
   ]
   return (
-    <div className="pointer-events-auto rounded-lg border border-ink-700 bg-ink-900/85 p-2 text-[11px] backdrop-blur">
-      <div className="mb-1 flex items-center gap-2 font-semibold text-slate-300">{t('legend', lang)} <span className="badge-ill">{t('illustrative', lang)}</span></div>
-      {items.map(([c, l]) => (
-        <div key={l} className="flex items-center gap-2 py-px text-slate-300"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</div>
-      ))}
+    <div className="pointer-events-auto flex max-w-[34rem] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-ink-700 bg-ink-900/85 px-2.5 py-1.5 text-[11px] text-slate-300 backdrop-blur">
+      {items.map(([c, l]) => (<span key={l} className="flex items-center gap-1.5"><i className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: c }} />{l}</span>))}
     </div>
   )
 }
@@ -183,22 +182,26 @@ function useKeyboard() {
 export default function App() {
   const lang = useStore((s) => s.lang)
   const selectedId = useStore((s) => s.selectedId)
-  const [drawer, setDrawer] = useState<'systems' | 'info' | null>(null)
+  const [drawer, setDrawer] = useState<Drawer | null>(null)
+  const [dock, setDock] = useState(true)
   const [webgl] = useState(hasWebGL)
   useKeyboard()
 
-  // on small screens, open the info drawer when something is selected
-  useEffect(() => { if (selectedId && window.innerWidth < 1024) setDrawer('info') }, [selectedId])
+  // selecting a part opens its explanation
+  useEffect(() => { if (selectedId) setDrawer((d) => (d === 'systems' && window.innerWidth >= 1280 ? d : 'info')) }, [selectedId])
+  const toggle = (p: Drawer) => setDrawer((d) => (d === p ? null : p))
+  const he = lang === 'he'
+  const side = drawer === 'systems' ? 'start' : 'end'
+  const title: Record<Drawer, string> = {
+    systems: he ? 'מערכות ושכבות' : 'Systems & layers', info: he ? 'רכיב והסבר' : 'Component',
+    data: he ? 'נתונים טכניים' : 'Spec sheet', academy: he ? 'אקדמיה' : 'Academy',
+  }
 
   return (
-    <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="flex h-full flex-col overflow-hidden">
-      <TopBar onTogglePanel={(p) => setDrawer((d) => (d === p ? null : p))} />
-      <div className="relative flex min-h-0 flex-1">
-        <div className={`panel absolute inset-y-0 start-0 z-40 w-72 border-e transition-transform lg:static lg:translate-x-0 ${drawer === 'systems' ? 'translate-x-0' : lang === 'he' ? 'translate-x-full' : '-translate-x-full'} lg:block`}>
-          <SystemsPanel onPick={() => window.innerWidth < 1024 && setDrawer('info')} />
-        </div>
-
-        <main className="relative min-w-0 flex-1" aria-label="3D viewport">
+    <div dir={he ? 'rtl' : 'ltr'} lang={lang} className="flex h-full flex-col overflow-hidden bg-ink-950">
+      <TopBar drawer={drawer} onDrawer={toggle} />
+      <div className="relative min-h-0 flex-1">
+        <main className="absolute inset-0" aria-label="3D viewport">
           {webgl ? (
             <WebGLBoundary message={t('webglError', lang)}>
               <Suspense fallback={<div className="grid h-full place-items-center text-sm text-slate-400"><div className="flex items-center gap-2"><span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />{t('loading', lang)}</div></div>}>
@@ -208,21 +211,39 @@ export default function App() {
           ) : (
             <div className="grid h-full place-items-center p-6 text-center text-rose-300">{t('webglError', lang)}</div>
           )}
-          <div className="pointer-events-none absolute inset-x-2 top-2 z-30 flex flex-col items-start gap-2">
-            <ViewToolbar />
-            <HoverName />
-          </div>
-          <div className="pointer-events-none absolute bottom-2 start-2 z-30 hidden sm:block"><Legend /></div>
-          <div className="pointer-events-none absolute inset-x-2 bottom-10 z-30 flex justify-center"><DemoBar /></div>
-          <div className="pointer-events-none absolute end-2 top-28 z-30 hidden sm:block"><StatusPanel /></div>
-          <div className="pointer-events-none absolute bottom-2 end-2 rounded bg-ink-900/70 px-2 py-0.5 text-[10px] text-slate-500">{t('placeholder', lang)}</div>
         </main>
 
-        <div className={`panel absolute inset-y-0 end-0 z-40 w-80 max-w-[90vw] border-s transition-transform lg:static lg:translate-x-0 ${drawer === 'info' ? 'translate-x-0' : lang === 'he' ? '-translate-x-full' : 'translate-x-full'} lg:block`}>
-          <InfoPanel />
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-col items-start gap-2">
+          <ViewToolbar />
+          <HoverName />
         </div>
+        <div className="pointer-events-none absolute end-3 top-[4.75rem] z-30 hidden sm:block"><StatusPanel /></div>
+        <div className="pointer-events-none absolute bottom-3 end-3 z-20 hidden lg:block"><Legend /></div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-30 flex justify-center"><DemoBar /></div>
+        <div className="pointer-events-none absolute bottom-2 start-3 z-20 rounded bg-ink-900/70 px-2 py-0.5 text-[10px] text-slate-500">{t('placeholder', lang)}</div>
+
+        {drawer && (
+          <aside className={`panel absolute inset-y-3 ${side === 'start' ? 'start-3' : 'end-3'} z-40 flex w-[min(380px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl border shadow-2xl`}>
+            <div className="flex items-center justify-between border-b border-ink-700 px-3 py-2">
+              <span className="text-[13px] font-bold text-white">{title[drawer]}</span>
+              <button className="rounded p-1 text-slate-400 hover:bg-ink-800 hover:text-white" onClick={() => setDrawer(null)} aria-label={he ? 'סגור' : 'Close'}><X size={16} /></button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {drawer === 'systems' && <SystemsPanel onPick={() => setDrawer('info')} />}
+              {drawer === 'info' && <InfoPanel />}
+              {drawer === 'data' && <DataSheet />}
+              {drawer === 'academy' && <AcademyPanel />}
+            </div>
+          </aside>
+        )}
       </div>
-      <BottomBar />
+      <div className="relative z-30">
+        <button onClick={() => setDock((d) => !d)} aria-expanded={dock}
+          className="absolute -top-7 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-t-lg border border-b-0 border-ink-700 bg-ink-900 px-3 py-1 text-[11px] text-slate-300 hover:text-white">
+          {dock ? <ChevronDown size={13} /> : <ChevronUp size={13} />}{dock ? (he ? 'הסתר בקרה' : 'Hide controls') : (he ? 'הצג בקרה' : 'Show controls')}
+        </button>
+        {dock && <BottomBar />}
+      </div>
     </div>
   )
 }

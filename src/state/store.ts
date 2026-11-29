@@ -151,7 +151,7 @@ export const useStore = create<AppState>((set, get) => ({
   blockOpacity: 0.35,
   shells: true,
   exploded: false,
-  labels: desktop,
+  labels: false,
   showFlow: true,
   showLegend: desktop,
   flows: { intake: false, exhaust: false, oil: false, coolant: false, fuel: false, power: true, gearOil: false, ac: false },
