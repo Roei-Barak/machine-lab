@@ -26,10 +26,10 @@ export function TopBar({ drawer, onDrawer }: { drawer: Drawer | null; onDrawer: 
 
   return (
     <header className="relative z-40 flex flex-wrap items-center gap-2 border-b border-ink-700 bg-ink-950/95 px-3 py-2 backdrop-blur">
-      <div className="flex items-center gap-2">
+      <a href="#home" className="flex items-center gap-2" title={he ? 'כל המכונות' : 'All machines'}>
         <span className="text-[15px] font-extrabold tracking-tight text-white">{he ? 'מעבדת המכונות' : 'Machine Lab'}</span>
         <span className="rounded bg-accent px-1.5 py-px text-[10px] font-bold text-ink-950">3D</span>
-      </div>
+      </a>
 
       <label className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-900 py-0.5 pe-1 ps-2">
         <span className="sr-only">{he ? 'בחירת רכב' : 'Vehicle'}</span>
