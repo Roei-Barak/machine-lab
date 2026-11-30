@@ -109,3 +109,17 @@ describe('Suzuki Vitara 1.4 turbo — numbers reproduce the brochure', () => {
     expect(best * 3.6).toBeLessThan(215)
   })
 })
+
+describe('body dimensions', () => {
+  it('real profiles carry published exterior dimensions that fit the wheelbase', async () => {
+    const { PROFILES } = await import('./registry')
+    for (const p of PROFILES.filter((x) => x.body)) {
+      const b = p.body!
+      expect(b.length.p).toBe('published')
+      const rearOverhang = b.length.v - p.chassis.wheelbase.v - b.frontOverhang.v
+      expect(rearOverhang, p.id).toBeGreaterThan(0.4)
+      expect(rearOverhang, p.id).toBeLessThan(1.1)
+      expect(b.width.v).toBeGreaterThan(p.chassis.track.v)
+    }
+  })
+})

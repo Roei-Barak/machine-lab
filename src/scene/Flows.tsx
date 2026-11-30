@@ -10,7 +10,7 @@ import { EXHAUST_TAIL_4X4, powerPath4x4 } from './layout4x4'
 import { powerPath, IN, OUT, DIFF, slotZ, GEAR_OIL_SLOTS } from './Transaxle'
 import { AC_HIGH, AC_LOW } from './Climate'
 import { acCompressorOn } from '../state/store'
-import { engineToCar } from './geom'
+import { FX, RX, engineToCar } from './geom'
 import { radToRpm, thermostatOpening, oilPressure } from '../sim/drivetrain'
 
 type P3 = [number, number, number]
@@ -102,15 +102,15 @@ export function Stream({ paths, flow, perPath, size, speed, weight, color }: Str
 }
 
 /* ---------------- path definitions (car frame) ---------------- */
-const EXHAUST_TAIL: P3[] = [[1.715, 0.3, 0], [1.6, 0.2, 0.05], [1.1, 0.19, 0.15], [0.3, 0.2, 0.25], [-1.4, 0.22, 0.3], [-2.28, 0.25, 0.36], [-2.7, 0.3, 0.4]]
+const EXHAUST_TAIL: P3[] = [[1.715, 0.3, 0], [1.6, 0.2, 0.05], [1.1, 0.19, 0.15], [0.3, 0.2, 0.25], [-1.4, 0.22, 0.3], [-2.28 + RX, 0.25, 0.36], [-2.7 + RX, 0.3, 0.4]]
 const TURBINE: P3[] = SPEC.turbo ? [E(0, -0.12, 0.235), E(-0.02, -0.12, 0.25)] : []
 const exhaustPaths: P3[][] = CYL_X.map((x) => [...exhaustPath(x).map(EV), ...TURBINE, ...(IS_4X4 ? EXHAUST_TAIL_4X4 : EXHAUST_TAIL)])
 const intakePaths: P3[][] = IS_4X4
   ? CYL_X.map((x) => [[1.35, 1.05, 0.4], [1.3, 1.12, 0.3], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
   : SPEC.turbo
   // turbo: airbox → compressor → charge pipe → plenum → runners
-  ? CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.05, 0.5, 0.25], E(0.17, -0.12, 0.235), ...CHARGE_PIPE.map(([a, b, c]) => E(a, b, c)), ...intakePath(x).map(EV)])
-  : CYL_X.map((x) => [[2.25, 0.62, 0.3], [2.0, 0.78, 0.3], [1.55, 0.84, 0.28], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
+  ? CYL_X.map((x) => [[2.25 + FX, 0.62, 0.3], [2.05 + FX, 0.5, 0.25], E(0.17, -0.12, 0.235), ...CHARGE_PIPE.map(([a, b, c]) => E(a, b, c)), ...intakePath(x).map(EV)])
+  : CYL_X.map((x) => [[2.25 + FX, 0.62, 0.3], [2.0 + FX, 0.78, 0.3], [1.55, 0.84, 0.28], E(-0.3, 0.36, -0.215), ...intakePath(x).map(EV)])
 const FUEL_LINE: P3[] = IS_4X4
   ? [[-1.45, 0.52, 0.18], [-1.2, 0.5, 0.38], [0.5, 0.52, 0.38], [1.1, 0.95, 0.32]]
   : [[-0.92, 0.3, -0.15], [-0.7, 0.22, -0.32], [1.0, 0.22, -0.36], [1.25, 0.6, -0.32]]
@@ -127,8 +127,8 @@ const coolantBypass: P3[][] = [[E(-0.2, 0.275, 0.115), E(-0.235, 0.2, 0.1), E(-0
 const coolantRadiator: P3[][] = IS_4X4 ? [[
   E(-0.2, 0.275, 0.115), [1.4, 1.12, 0.1], [1.47, 1.12, 0.3], [1.47, 1.05, -0.3], [1.47, 0.95, 0.3], [1.47, 0.85, -0.3], [1.47, 0.78, 0.3], [1.38, 0.8, 0.15], E(-0.24, 0.1, 0.075),
 ]] : [[
-  E(-0.2, 0.275, 0.115), [1.615, 0.69, 0.2], [1.75, 0.72, 0.3], [1.95, 0.68, 0.45], [1.98, 0.66, 0.5], [1.98, 0.62, -0.5], [1.98, 0.53, -0.5], [1.98, 0.5, 0.5], [1.98, 0.43, 0.5], [1.98, 0.4, -0.5], [1.98, 0.36, -0.5], [1.98, 0.36, 0.45],
-  [1.95, 0.36, 0.45], [1.78, 0.4, 0.35], [1.6, 0.5, 0.24], E(-0.24, 0.1, 0.075),
+  E(-0.2, 0.275, 0.115), [1.615, 0.69, 0.2], [1.75, 0.72, 0.3], [1.95 + FX, 0.68, 0.45], [1.98 + FX, 0.66, 0.5], [1.98 + FX, 0.62, -0.5], [1.98 + FX, 0.53, -0.5], [1.98 + FX, 0.5, 0.5], [1.98 + FX, 0.43, 0.5], [1.98 + FX, 0.4, -0.5], [1.98 + FX, 0.36, -0.5], [1.98 + FX, 0.36, 0.45],
+  [1.95 + FX, 0.36, 0.45], [1.78, 0.4, 0.35], [1.6, 0.5, 0.24], E(-0.24, 0.1, 0.075),
 ]]
 
 /* gear oil: splash loops thrown up by the gears from the oil in the bottom of the case */

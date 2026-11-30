@@ -69,4 +69,10 @@ export const SUZUKI_SWIFT_K12C: VehicleProfile = {
     engineInertia: est(0.1, NOTE_EST),
     clutchCapacity: est(190, { he: 'כ-1.6 × מומנט שיא, טיפוסי', en: '≈1.6 × peak torque, typical' }),
   },
+  body: {
+    style: 'hatch',
+    length: pub(3.84, AU), width: pub(1.735, AU), height: pub(1.495, AU), groundClearance: pub(0.12, AU),
+    frontOverhang: est(0.74, { he: 'שלוחה קדמית לא פורסמה; הוערכה מתוך תמונות צד ביחס לבסיס הגלגלים', en: 'Front overhang not published; estimated from side photos relative to the wheelbase' }),
+    paint: '#b3121f',
+  },
 }

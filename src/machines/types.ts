@@ -75,6 +75,17 @@ export interface VehicleProfile {
     /** off-road geometry (4x4 layouts) */
     offroad?: { groundClearance: Sourced<number>; approachDeg: Sourced<number>; breakoverDeg: Sourced<number>; departureDeg: Sourced<number> }
   }
+  /** exterior dimensions, used to shape the 3D body (metres) */
+  body?: {
+    style: 'hatch' | 'suv' | 'boxy'
+    length: Sourced<number>
+    width: Sourced<number>
+    height: Sourced<number>
+    groundClearance: Sourced<number>
+    /** bumper to front-axle centre; rarely published */
+    frontOverhang: Sourced<number>
+    paint: string
+  }
 }
 
 export type MachineProfile = VehicleProfile

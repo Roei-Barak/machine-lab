@@ -3,25 +3,25 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore, kin, acCompressorOn } from '../state/store'
 import { Part } from './Part'
-import { M, tube } from './geom'
+import { FX, M, tube } from './geom'
 
 /* A/C layout (car frame) */
 export const AC = {
   comp: new THREE.Vector3(1.74, 0.27, 0.42), // compressor, low on the engine front
-  cond: new THREE.Vector3(2.04, 0.52, 0), // condenser in front of radiator
+  cond: new THREE.Vector3(2.04 + FX, 0.52, 0), // condenser in front of radiator
   evap: new THREE.Vector3(0.55, 0.72, 0.12), // behind the dashboard
   valve: new THREE.Vector3(0.74, 0.74, 0.18), // expansion valve at the bulkhead
 }
 type P3 = [number, number, number]
-export const AC_HIGH: P3[] = [[1.74, 0.33, 0.42], [1.88, 0.42, 0.45], [2.04, 0.68, 0.45], [2.04, 0.66, -0.45], [2.04, 0.58, -0.45], [2.04, 0.56, 0.45], [2.04, 0.48, 0.45], [2.04, 0.46, -0.45], [2.04, 0.38, -0.45], [2.04, 0.36, 0.45], [1.9, 0.62, 0.5], [1.3, 0.86, 0.45], [0.74, 0.74, 0.18]]
+export const AC_HIGH: P3[] = [[1.74, 0.33, 0.42], [1.88 + FX, 0.42, 0.45], [2.04 + FX, 0.68, 0.45], [2.04 + FX, 0.66, -0.45], [2.04 + FX, 0.58, -0.45], [2.04 + FX, 0.56, 0.45], [2.04 + FX, 0.48, 0.45], [2.04 + FX, 0.46, -0.45], [2.04 + FX, 0.38, -0.45], [2.04 + FX, 0.36, 0.45], [1.9 + FX, 0.62, 0.5], [1.3, 0.86, 0.45], [0.74, 0.74, 0.18]]
 export const AC_LOW: P3[] = [[0.74, 0.74, 0.18], [0.6, 0.78, 0.05], [0.5, 0.7, 0.2], [0.62, 0.66, 0.25], [0.74, 0.7, 0.28], [1.2, 0.8, 0.35], [1.6, 0.5, 0.45], [1.74, 0.33, 0.42]]
 
 export function Climate() {
   const pulley = useRef<THREE.Group>(null)
   const plate = useRef<THREE.Group>(null)
   const mats = useMemo(() => ({ comp: M.alu(), plate: M.darkSteel(), cond: M.iron(), evap: M.alu(), hi: M.darkSteel(), lo: M.alu(), valve: M.copper() }), [])
-  const hiGeo = useMemo(() => tube([[1.74, 0.33, 0.42], [1.88, 0.42, 0.45], [2.04, 0.68, 0.45]], 0.007, 20), [])
-  const liqGeo = useMemo(() => tube([[2.04, 0.36, 0.45], [1.9, 0.62, 0.5], [1.3, 0.86, 0.45], [0.74, 0.74, 0.18]], 0.006, 40), [])
+  const hiGeo = useMemo(() => tube([[1.74, 0.33, 0.42], [1.88 + FX, 0.42, 0.45], [2.04 + FX, 0.68, 0.45]], 0.007, 20), [])
+  const liqGeo = useMemo(() => tube([[2.04 + FX, 0.36, 0.45], [1.9 + FX, 0.62, 0.5], [1.3, 0.86, 0.45], [0.74, 0.74, 0.18]], 0.006, 40), [])
   const loGeo = useMemo(() => tube([[0.74, 0.7, 0.28], [1.2, 0.8, 0.35], [1.6, 0.5, 0.45], [1.74, 0.33, 0.42]], 0.011, 40), [])
   const hot = new THREE.Color('#ff7a1a'), cold = new THREE.Color('#60a5fa')
   useFrame(() => {
@@ -47,7 +47,7 @@ export function Climate() {
           <group ref={plate} position={[-0.012, 0, 0]}><mesh rotation={[0, 0, Math.PI / 2]} material={mats.comp}><cylinderGeometry args={[0.04, 0.04, 0.006, 3]} /></mesh></group>
         </group>
       </Part>
-      <Part id="acCondenser:0" label={{ at: [2.06, 0.78, -0.3], view: 'vehicle' }}>
+      <Part id="acCondenser:0" label={{ at: [2.06 + FX, 0.78, -0.3], view: 'vehicle' }}>
         <mesh position={[AC.cond.x, AC.cond.y, AC.cond.z]} material={mats.cond} userData={{ selfLit: true }}><boxGeometry args={[0.018, 0.34, 0.95]} /></mesh>
       </Part>
       <Part id="acEvaporator:0" label={{ at: [0.55, 0.9, 0.12], view: 'vehicle' }}>

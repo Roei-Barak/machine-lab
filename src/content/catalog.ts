@@ -604,6 +604,93 @@ export const COMPONENTS: ComponentInfo[] = [
     location: { he: 'בתא המנוע.', en: 'In the engine bay.' },
   }),
 
+
+  /* ---------------- ENGINE-BAY PLUMBING & WIRING ---------------- */
+  c({
+    type: 'airIntake', system: 'airExhaust', status: 'static',
+    name: { he: 'יניקת אוויר ומסנן', en: 'Air intake & filter box' },
+    what: { he: 'צינור יניקה מקדמת הרכב, תיבת מסנן אוויר וצינור גמיש עד מצערת (או עד הטורבו).', en: 'An inlet snorkel at the front, the air-filter box and a flexible duct to the throttle (or turbo).' },
+    purpose: { he: 'מביא אוויר קר ונקי למנוע ומסנן אבק.', en: 'Brings cool, clean air to the engine and stops dust.' },
+    howSimple: { he: 'האף של המנוע.', en: 'The engine’s nose.' },
+    how: { he: 'אחרי המסנן יש חיישן זרימת אוויר (MAF) או חיישן לחץ (MAP) שמודד כמה אוויר נכנס, כדי שהמחשב ידע כמה דלק להזריק.', en: 'After the filter, an air-flow (MAF) or manifold-pressure (MAP) sensor measures the air so the ECU knows how much fuel to inject.' },
+    connects: ['throttleBody', 'intakeManifold'],
+    failure: { he: 'מסנן סתום מחניק את המנוע ומעלה צריכה.', en: 'A clogged filter starves the engine of air.' },
+    behavior: { he: 'סטטי; זרימת האוויר נראית במצב "זרימות".', en: 'Static; airflow shows in flow view.' },
+    location: { he: 'בצד תא המנוע, מאחורי הפנס.', en: 'At the side of the bay, behind the headlamp.' },
+  }),
+  c({
+    type: 'heaterHoses', system: 'lubeCooling', status: 'static',
+    name: { he: 'צינורות חימום וקירור', en: 'Heater & coolant hoses' },
+    what: { he: 'צינורות גומי שמובילים נוזל קירור חם מהמנוע אל מחליף החום של החימום בתא הנוסעים, ובחזרה.', en: 'Rubber hoses carrying hot coolant from the engine to the cabin heater core and back.' },
+    purpose: { he: 'החימום ברכב הוא חום "מבוזבז" של המנוע.', en: 'Cabin heat is the engine’s waste heat.' },
+    howSimple: { he: 'הרדיאטור הקטן שמחמם אותך.', en: 'The little radiator that keeps you warm.' },
+    how: { he: 'הם עוברים דרך הקיר הקדמי (Firewall) אל מאחורי לוח המחוונים.', en: 'They pass through the firewall to behind the dashboard.' },
+    connects: ['thermostat', 'waterPump', 'radiator'],
+    failure: { he: 'צינור סדוק = דליפת נוזל קירור והתחממות יתר.', en: 'A cracked hose leaks coolant and overheats the engine.' },
+    behavior: { he: 'סטטי.', en: 'Static.' },
+    location: { he: 'בין המנוע לקיר הקדמי.', en: 'Between the engine and the firewall.' },
+  }),
+  c({
+    type: 'coolantReservoir', system: 'lubeCooling', status: 'static',
+    name: { he: 'מכל עיבוי נוזל קירור', en: 'Coolant expansion tank' },
+    what: { he: 'מכל פלסטיק שקוף למחצה עם סימוני MIN/MAX.', en: 'A translucent plastic tank with MIN/MAX marks.' },
+    purpose: { he: 'נוזל הקירור מתרחב כשהוא מתחמם; העודף נדחף לכאן ונשאב בחזרה בקירור.', en: 'Coolant expands when hot; the surplus goes here and is drawn back as it cools.' },
+    howSimple: { he: 'מכל המילוי של נוזל הקירור.', en: 'Where you top up the coolant.' },
+    how: { he: 'מחובר לרדיאטור בצינור דק. לא פותחים כשהמנוע חם, כי המערכת בלחץ.', en: 'Linked to the radiator by a thin hose. Never open it hot: the system is pressurised.' },
+    connects: ['radiator'],
+    failure: { he: 'מפלס יורד בהתמדה = דליפה.', en: 'A level that keeps dropping means a leak.' },
+    behavior: { he: 'סטטי.', en: 'Static.' },
+    location: { he: 'ליד הרדיאטור.', en: 'Next to the radiator.' },
+  }),
+  c({
+    type: 'washerTank', system: 'body', status: 'static',
+    name: { he: 'מכל מים לשמשה', en: 'Washer fluid tank' },
+    what: { he: 'מכל עם משאבה חשמלית קטנה שמתיזה מים על השמשה.', en: 'A tank with a small electric pump that squirts the windscreen.' },
+    purpose: { he: 'ניקוי השמשה הקדמית.', en: 'Cleans the windscreen.' },
+    howSimple: { he: 'המכל הכחול.', en: 'The blue-capped tank.' },
+    how: { he: 'צינורית דקה עוברת מתחת למכסה המנוע אל המתזים.', en: 'A thin tube runs under the bonnet to the jets.' },
+    connects: ['body'],
+    failure: { he: 'משאבה תקועה או מכל ריק.', en: 'A stuck pump or an empty tank.' },
+    behavior: { he: 'סטטי.', en: 'Static.' },
+    location: { he: 'בפינה הקדמית של תא המנוע.', en: 'In a front corner of the bay.' },
+  }),
+  c({
+    type: 'fuelLines', system: 'fuelIgnition', status: 'static',
+    name: { he: 'צנרת דלק ומסילה', en: 'Fuel lines & rail' },
+    what: { he: 'צינור דלק מהמכל, לאורך רצפת הרכב, אל מסילת הדלק שמזינה את המזרקים.', en: 'A fuel pipe from the tank, along the floor, to the rail that feeds the injectors.' },
+    purpose: { he: 'מוביל דלק בלחץ קבוע לכל המזרקים.', en: 'Carries fuel at steady pressure to every injector.' },
+    howSimple: { he: 'הצינור שמביא בנזין למנוע.', en: 'The pipe that brings petrol to the engine.' },
+    how: { he: 'משאבה חשמלית בתוך המכל דוחפת דלק בלחץ של כ-3–4 בר (בהזרקה למסעף). במנוע הזרקה ישירה (כמו K14C) יש גם משאבת לחץ גבוה על המנוע.', en: 'An in-tank electric pump pushes fuel at ≈3–4 bar (port injection). Direct-injection engines (like the K14C) add a high-pressure pump on the engine.' },
+    connects: ['fuelTank', 'fuelInjector'],
+    failure: { he: 'דליפה = סכנת שריפה; לחץ נמוך = גמגום.', en: 'A leak is a fire risk; low pressure causes stumbling.' },
+    behavior: { he: 'סטטי; זרימת הדלק נראית במצב "זרימות".', en: 'Static; fuel flow shows in flow view.' },
+    location: { he: 'מתחת לרצפה ועד ראש המנוע.', en: 'Under the floor up to the cylinder head.' },
+  }),
+  c({
+    type: 'wiringHarness', system: 'electrical', status: 'static',
+    name: { he: 'רתמת חיווט ומחשב מנוע', en: 'Wiring harness & ECU' },
+    what: { he: 'צמת חוטים בשרוול מגן שמחברת את מחשב המנוע (ECU) לכל החיישנים, המזרקים וסלילי ההצתה.', en: 'A sleeved bundle of wires linking the engine computer (ECU) to every sensor, injector and ignition coil.' },
+    purpose: { he: 'מעבירה למחשב מידע (סיבובים, טמפרטורה, אוויר, חמצן) ומחזירה פקודות (כמה דלק ומתי להצית).', en: 'Carries sensor data to the ECU (speed, temperature, air, oxygen) and its commands back (how much fuel, when to spark).' },
+    howSimple: { he: 'מערכת העצבים של הרכב.', en: 'The car’s nervous system.' },
+    how: { he: 'ה-ECU מחשב אלפי פעמים בשנייה את זמן ההזרקה ותזמון ההצתה לפי מפות כיול.', en: 'The ECU recomputes injection time and spark timing thousands of times a second from calibration maps.' },
+    connects: ['fuelInjector', 'sparkPlug', 'throttleBody', 'battery'],
+    failure: { he: 'מחבר רופף או חוט שבור = נורת "צ\'ק אנג\'ין".', en: 'A loose plug or broken wire lights the check-engine lamp.' },
+    behavior: { he: 'סטטי.', en: 'Static.' },
+    location: { he: 'לאורך ראש המנוע ועד המחשב.', en: 'Along the top of the engine to the ECU.' },
+  }),
+  c({
+    type: 'batteryCables', system: 'electrical', status: 'static',
+    name: { he: 'כבלי מצבר ותיבת נתיכים', en: 'Battery cables & fuse box' },
+    what: { he: 'כבל עבה אדום (+) אל המתנע ותיבת הנתיכים, וכבל שחור (−) אל המרכב והמנוע.', en: 'A thick red (+) cable to the starter and fuse box, a black (−) cable to body and engine.' },
+    purpose: { he: 'המתנע מושך מאות אמפר, ולכן הכבלים עבים. המרכב עצמו משמש כחוט החזרה (הארקה).', en: 'The starter draws hundreds of amps, hence the thick cables; the body itself is the return path (earth).' },
+    howSimple: { he: 'הכבלים העבים של המצבר.', en: 'The battery’s thick cables.' },
+    how: { he: 'תיבת הנתיכים מחלקת את החשמל למעגלים, ונתיך נשרף אם יש קצר.', en: 'The fuse box splits power into circuits; a fuse blows on a short.' },
+    connects: ['battery'],
+    failure: { he: 'הדק מצבר מחומצן = התנעה חלשה.', en: 'A corroded terminal gives weak cranking.' },
+    behavior: { he: 'סטטי.', en: 'Static.' },
+    location: { he: 'מהמצבר אל המתנע, המרכב ותיבת הנתיכים.', en: 'From the battery to starter, body and fuse box.' },
+  }),
+
   /* ---------------- BODY ---------------- */
   c({
     type: 'body', system: 'body', status: 'static',
@@ -736,7 +823,7 @@ const C4X4: ComponentInfo[] = [
 ]
 
 /** Keep only the components the active layout actually draws. */
-const FWD_ONLY = ['halfShaft', 'finalDrive', 'differential', 'synchronizer', 'strut', 'steeringRack', 'acCompressor', 'acCondenser', 'acEvaporator', 'acLines', 'pedals', 'brakeCaliper', 'brakeLines', 'masterCylinder']
+const FWD_ONLY = ['airIntake', 'heaterHoses', 'coolantReservoir', 'washerTank', 'fuelLines', 'wiringHarness', 'batteryCables', 'halfShaft', 'finalDrive', 'differential', 'synchronizer', 'strut', 'steeringRack', 'acCompressor', 'acCondenser', 'acEvaporator', 'acLines', 'pedals', 'brakeCaliper', 'brakeLines', 'masterCylinder']
 {
   const RWD_TEXT: Record<string, Partial<ComponentInfo>> = {
     gearbox: {

@@ -68,4 +68,10 @@ export const SUZUKI_VITARA_K14C: VehicleProfile = {
     engineInertia: est(0.12, NOTE_EST),
     clutchCapacity: est(350, { he: 'כ-1.6 × מומנט שיא', en: '≈1.6 × peak torque' }),
   },
+  body: {
+    style: 'suv',
+    length: pub(4.175, ZA), width: pub(1.775, ZA), height: pub(1.61, ZA), groundClearance: pub(0.185, ZA),
+    frontOverhang: est(0.88, { he: 'שלוחה קדמית לא פורסמה; הוערכה מתוך תמונות צד ביחס לבסיס הגלגלים', en: 'Front overhang not published; estimated from side photos relative to the wheelbase' }),
+    paint: '#d8dde3',
+  },
 }

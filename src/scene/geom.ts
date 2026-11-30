@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { IS_4X4 } from '../sim/drivetrain'
+import { PROFILE } from '../machines/registry'
 import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
 import { VALVE_TIMING } from '../sim/engine'
 
@@ -103,31 +104,82 @@ export function coilGeometry(radius: number, height: number, turns: number, wire
 }
 
 /* ---------------- car body (procedural placeholder) ---------------- */
+const BODY = PROFILE.body
+const STATIC_R = PROFILE.chassis.wheelRadius.v / 0.97
+const WB = PROFILE.chassis.wheelbase.v
+const LEN = BODY?.length.v ?? 4.45
+const FOH = BODY?.frontOverhang.v ?? 0.94
+/** Car frame: x forward, front axle fixed at x = 1.3 so the engine bay layout keeps its anchor. */
 export const CAR = {
-  length: 4.45, width: 1.8, wheelbase: 2.65, frontAxleX: 1.3, rearAxleX: -1.35,
-  wheelR: 0.32, trackHalf: 0.78, rideY: 0.32,
+  length: LEN, width: BODY?.width.v ?? 1.8, height: BODY?.height.v ?? 1.46,
+  wheelbase: WB, frontAxleX: 1.3, rearAxleX: 1.3 - WB,
+  frontX: 1.3 + FOH, rearX: 1.3 + FOH - LEN,
+  wheelR: BODY ? STATIC_R : 0.32, tyreW: BODY ? Number(/^(\d+)\//.exec(PROFILE.chassis.tyre.v)?.[1] ?? 215) / 1000 : 0.215,
+  rimR: BODY ? (Number(/R(\d+)/.exec(PROFILE.chassis.tyre.v)?.[1] ?? 16) * 0.0254) / 2 + 0.012 : 0.215,
+  trackHalf: BODY ? PROFILE.chassis.track.v / 2 : 0.78, rideY: BODY ? STATIC_R : 0.32,
+  style: BODY?.style ?? 'sedan', paint: BODY?.paint ?? '#27466e',
+}
+/** Shift for parts laid out against the original 4.45 m teaching body (front bumper 2.24, rear −2.22). */
+export const FX = Math.max(CAR.frontX - 2.24, -0.12) // front stack can't move into the engine
+export const RX = CAR.rearX + 2.22
+/** Sill (body bottom) and cowl (base of the windscreen). */
+export const SILL_Y = BODY ? Math.max(CAR.rideY + 0.02, (BODY.groundClearance.v ?? 0.12) + 0.15) : 0.34
+const H = CAR.height
+const shapeK = CAR.style === 'suv' ? { bump: 0.45, hood0: 0.53, cowl: 0.63, belt: 0.64, rake: 0.72, hatch: 0.22, cowlBack: 0.6 }
+  : { bump: 0.43, hood0: 0.52, cowl: 0.64, belt: 0.65, rake: 0.92, hatch: 0.4, cowlBack: 0.62 }
+export const COWL_X = CAR.frontAxleX - shapeK.cowlBack
+export const COWL_Y = shapeK.cowl * H
+export const HOOD_Y = (x: number) => { // hood height above a car-frame x (front bay)
+  const x0 = CAR.frontX - 0.2, y0 = shapeK.hood0 * H + 0.02
+  const t = THREE.MathUtils.clamp((x0 - x) / (x0 - COWL_X), 0, 1)
+  return y0 + (COWL_Y - y0) * Math.sqrt(t)
 }
 
 function lowerProfile(): THREE.Shape {
   const s = new THREE.Shape()
-  s.moveTo(-2.18, 0.34)
-  s.lineTo(2.12, 0.34)
-  s.quadraticCurveTo(2.24, 0.36, 2.24, 0.5)
-  s.quadraticCurveTo(2.25, 0.7, 2.06, 0.8)
-  s.quadraticCurveTo(1.5, 0.9, 0.78, 0.97)
-  s.lineTo(-1.82, 1.0)
-  s.quadraticCurveTo(-2.1, 1.0, -2.2, 0.92)
-  s.quadraticCurveTo(-2.26, 0.6, -2.18, 0.34)
+  if (!BODY) {
+    s.moveTo(-2.18, 0.34)
+    s.lineTo(2.12, 0.34)
+    s.quadraticCurveTo(2.24, 0.36, 2.24, 0.5)
+    s.quadraticCurveTo(2.25, 0.7, 2.06, 0.8)
+    s.quadraticCurveTo(1.5, 0.9, 0.78, 0.97)
+    s.lineTo(-1.82, 1.0)
+    s.quadraticCurveTo(-2.1, 1.0, -2.2, 0.92)
+    s.quadraticCurveTo(-2.26, 0.6, -2.18, 0.34)
+    return s
+  }
+  const xf = CAR.frontX, xr = CAR.rearX, yb = SILL_Y, k = shapeK
+  const yB = k.bump * H, yH = k.hood0 * H, yBelt = k.belt * H
+  s.moveTo(xr + 0.08, yb)
+  s.lineTo(xf - 0.16, yb)
+  s.quadraticCurveTo(xf - 0.02, yb + 0.01, xf, yb + 0.14)
+  s.quadraticCurveTo(xf + 0.015, yB - 0.04, xf - 0.02, yB)
+  s.quadraticCurveTo(xf - 0.05, yH, xf - 0.22, yH + 0.02)
+  s.quadraticCurveTo((xf + COWL_X) / 2, COWL_Y - 0.03, COWL_X, COWL_Y)
+  s.lineTo(xr + 0.22, yBelt)
+  s.quadraticCurveTo(xr + 0.03, yBelt, xr + 0.01, yBelt - 0.12)
+  s.quadraticCurveTo(xr - 0.03, (yb + yBelt) / 2, xr + 0.08, yb)
   return s
 }
 
 function greenhouseProfile(): THREE.Shape {
   const s = new THREE.Shape()
-  s.moveTo(0.8, 0.965)
-  s.quadraticCurveTo(0.35, 1.28, 0.05, 1.41)
-  s.quadraticCurveTo(-0.5, 1.46, -1.05, 1.41)
-  s.quadraticCurveTo(-1.5, 1.28, -1.86, 0.995)
-  s.lineTo(0.8, 0.965)
+  if (!BODY) {
+    s.moveTo(0.8, 0.965)
+    s.quadraticCurveTo(0.35, 1.28, 0.05, 1.41)
+    s.quadraticCurveTo(-0.5, 1.46, -1.05, 1.41)
+    s.quadraticCurveTo(-1.5, 1.28, -1.86, 0.995)
+    s.lineTo(0.8, 0.965)
+    return s
+  }
+  const k = shapeK, xr = CAR.rearX, top = H - 0.015, yBelt = k.belt * H
+  const xW = COWL_X - k.rake // top of windscreen
+  const xH = xr + 0.12 + k.hatch // top of tailgate
+  s.moveTo(COWL_X + 0.02, COWL_Y - 0.01)
+  s.quadraticCurveTo(COWL_X - k.rake * 0.55, COWL_Y + (top - COWL_Y) * 0.75, xW, top - 0.01)
+  s.quadraticCurveTo((xW + xH) / 2, top + 0.015, xH, top - 0.02)
+  s.quadraticCurveTo(xr + 0.12 + k.hatch * 0.15, top - 0.08, xr + 0.12, yBelt + 0.01)
+  s.lineTo(COWL_X + 0.02, COWL_Y - 0.01)
   return s
 }
 
@@ -146,7 +198,7 @@ export function bodyGeometry(): THREE.BufferGeometry {
   let result = new Brush(g, mat)
   for (const x of [CAR.frontAxleX, CAR.rearAxleX]) {
     for (const side of [-1, 1]) {
-      const cyl = new THREE.CylinderGeometry(0.4, 0.4, 0.42, 40)
+      const cyl = new THREE.CylinderGeometry(CAR.wheelR + 0.075, CAR.wheelR + 0.075, 0.42, 40)
       cyl.deleteAttribute('uv')
       cyl.rotateX(Math.PI / 2)
       const b = new Brush(cyl, mat)
@@ -161,7 +213,7 @@ export function bodyGeometry(): THREE.BufferGeometry {
 }
 
 export function greenhouseGeometry(): THREE.BufferGeometry {
-  const w = 1.42
+  const w = CAR.width - 0.38
   const g = new THREE.ExtrudeGeometry(greenhouseProfile(), {
     depth: w, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 3, curveSegments: 20,
   })

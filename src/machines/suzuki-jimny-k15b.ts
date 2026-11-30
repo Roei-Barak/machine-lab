@@ -73,4 +73,11 @@ export const SUZUKI_JIMNY_K15B: VehicleProfile = {
       departureDeg: pub(49, NZ),
     },
   },
+  body: {
+    style: 'boxy',
+    length: pub(3.48, NZ, { he: 'גרסת JX ידנית לפי הדף של סוזוקי ניו-זילנד', en: 'JX manual per Suzuki NZ' }),
+    width: pub(1.645, NZ), height: pub(1.72, NZ), groundClearance: pub(0.21, NZ),
+    frontOverhang: est(0.62, { he: 'שלוחה קדמית לא פורסמה; הוערכה מתוך תמונות צד ביחס לבסיס הגלגלים', en: 'Front overhang not published; estimated from side photos relative to the wheelbase' }),
+    paint: '#4d6b3c',
+  },
 }
