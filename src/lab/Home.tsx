@@ -26,7 +26,6 @@ export function MachinePicker({ current, lang }: { current: string; lang: Lang }
 }
 
 const PLANNED: { icon: string; he: string; en: string }[] = [
-  { icon: 'snow', he: 'מזגן מפוצל אינוורטר', en: 'Inverter split AC' },
   { icon: 'fridge', he: 'מקרר ביתי', en: 'Household fridge' },
   { icon: 'cable', he: 'רכבל גונדולות', en: 'Gondola cable car' },
   { icon: 'train', he: 'רכבת חשמלית', en: 'Electric train' },
