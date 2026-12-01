@@ -26,7 +26,6 @@ export function MachinePicker({ current, lang }: { current: string; lang: Lang }
 }
 
 const PLANNED: { icon: string; he: string; en: string }[] = [
-  { icon: 'weld', he: 'רתכת אינוורטר', en: 'Inverter welder' },
 ]
 
 export function Home() {
