@@ -6,9 +6,10 @@ import { Stage, CarModel, EngineBay, DragRace, GarageScene } from './Scenes'
 import { ProvChip } from '../ui/DataSheet'
 import { PHOTOS, commonsThumb, commonsPage } from '../content/photos'
 import type { Sourced, L10n } from '../machines/types'
+import { DynoTab } from './DynoTab'
 
 type Lang = 'he' | 'en'
-type Tab = 'swap' | 'compare' | 'garage'
+type Tab = 'dyno' | 'swap' | 'compare' | 'garage'
 const SRC = Object.fromEntries(SOURCES.map((s, i) => [s.id, { ...s, n: i + 1 }]))
 
 function Cite({ f }: { f: Sourced<unknown> }) {
@@ -233,9 +234,9 @@ export function WorkshopApp() {
   const lang = useStore((s) => s.lang) as Lang
   const set = useStore((s) => s.set)
   const he = lang === 'he'
-  const [tab, setTab] = useState<Tab>(() => (['swap', 'compare', 'garage'].includes(sessionStorage.getItem('ws-tab') ?? '') ? sessionStorage.getItem('ws-tab') as Tab : 'swap'))
+  const [tab, setTab] = useState<Tab>(() => (['dyno', 'swap', 'compare', 'garage'].includes(sessionStorage.getItem('ws-tab') ?? '') ? sessionStorage.getItem('ws-tab') as Tab : 'dyno'))
   useEffect(() => { try { sessionStorage.setItem('ws-tab', tab) } catch { /* ignore */ } }, [tab])
-  const tabs: [Tab, string][] = [['swap', he ? '🔧 החלפת מנוע' : '🔧 Engine swap'], ['compare', he ? '⚖️ השוואה צד לצד' : '⚖️ Side by side'], ['garage', he ? '🛠️ מוסך: טיפולים' : '🛠️ Garage: maintenance']]
+  const tabs: [Tab, string][] = [['dyno', he ? '⚙️ מנועים בפעולה' : '⚙️ Engines running'], ['swap', he ? '🔧 החלפת מנוע' : '🔧 Engine swap'], ['compare', he ? '⚖️ השוואה צד לצד' : '⚖️ Side by side'], ['garage', he ? '🛠️ מוסך: טיפולים' : '🛠️ Garage: maintenance']]
   return (
     <div dir={he ? 'rtl' : 'ltr'} className="flex h-full flex-col bg-ink-950 text-slate-200">
       <header className="flex flex-wrap items-center gap-2 border-b border-ink-800 px-3 py-2">
@@ -245,7 +246,7 @@ export function WorkshopApp() {
         <span className="flex-1" />
         <button className="btn" onClick={() => { const n = he ? 'en' : 'he'; document.documentElement.lang = n; document.documentElement.dir = n === 'he' ? 'rtl' : 'ltr'; set({ lang: n }) }}>{he ? 'EN' : 'עברית'}</button>
       </header>
-      <main className="min-h-0 flex-1 p-3">{tab === 'swap' ? <Swap lang={lang} /> : tab === 'compare' ? <Compare lang={lang} /> : <Garage lang={lang} />}</main>
+      <main className="min-h-0 flex-1 p-3">{tab === 'dyno' ? <DynoTab lang={lang} /> : tab === 'swap' ? <Swap lang={lang} /> : tab === 'compare' ? <Compare lang={lang} /> : <Garage lang={lang} />}</main>
     </div>
   )
 }
