@@ -46,6 +46,10 @@ export function Home() {
         <button className="btn" onClick={() => { const n = he ? 'en' : 'he'; document.documentElement.lang = n; document.documentElement.dir = n === 'he' ? 'rtl' : 'ltr'; set({ lang: n }) }}>{he ? 'EN' : 'עברית'}</button>
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-12">
+        <a href="#workshop" className="mt-4 block rounded-xl border border-accent/60 bg-gradient-to-l from-accent/15 to-transparent p-4 hover:border-accent">
+          <div className="text-[17px] font-extrabold text-white">{he ? '🔧 מעבדת רכב: החלפת מנוע, השוואה צד לצד ומוסך' : '🔧 Car workshop: engine swap, side by side, garage'}</div>
+          <div className="mt-1 text-[13px] text-slate-400">{he ? 'מכניסים V8, טורבו או מנוע קורולה לסוזוקי ורואים מה משתנה; משווים שני רכבים במרוץ; עוברים טיפול שמן צעד אחר צעד עם מומנטים מספר הרכב.' : 'Drop a V8, a turbo or a Corolla engine into a Suzuki and see what changes; race two cars; walk an oil change step by step with manual torques.'}</div>
+        </a>
         {groups.map((g) => (
           <section key={g} className="mt-6">
             <h2 className="mb-2 text-[13px] font-bold uppercase tracking-wide text-accent">{g}</h2>
