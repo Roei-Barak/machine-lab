@@ -11,6 +11,9 @@ import { FX, RX, M, CAR, HOOD_Y, COWL_X, COWL_Y, SILL_Y, engineToCar, bodyGeomet
 import { ackermann, VEHICLE } from '../sim/drivetrain'
 import { SPEC } from '../machines/spec'
 import { Engine, CYL_X } from './Engine'
+import { RealShell, useRealEntry } from './RealShell'
+import { Suspense } from 'react'
+import { PROFILE } from '../machines/registry'
 
 type V3 = [number, number, number]
 type Corner = 'fl' | 'fr' | 'rl' | 'rr'
@@ -49,12 +52,14 @@ function Body() {
   const inner = useMemo(() => { const m = M.black(); m.color.set('#2a2e35'); return m }, [])
   const xf = CAR.frontX, xr = CAR.rearX, H = CAR.height, W = CAR.width
   const suv = CAR.style === 'suv'
+  const real = useRealEntry(PROFILE.id)
   return (
     <Part id="body:0" kind="body" explode={[0, 1.15, 0]} label={{ at: [-0.6, H + 0.15, 0], view: 'vehicle' }}>
-      <mesh geometry={geo} material={paint} castShadow>
+      {real && <Suspense fallback={null}><RealShell entry={real} /></Suspense>}
+      {!real && <mesh geometry={geo} material={paint} castShadow>
         {xray && <Edges threshold={25} color="#38bdf8" />}
-      </mesh>
-      {[-1, 1].map((s) => (
+      </mesh>}
+      {!real && [-1, 1].map((s) => (
         <group key={s}>
           {/* headlamp swept back along the wing */}
           <mesh position={[xf - 0.13, HOOD_Y(xf - 0.13) - 0.04, s * (W / 2 - 0.2)]} rotation={[0, s * -0.25, -0.22]} material={light}><boxGeometry args={[0.24, 0.05, 0.22]} /></mesh>

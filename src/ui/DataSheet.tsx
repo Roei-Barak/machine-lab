@@ -3,6 +3,7 @@ import type { Provenance, Sourced, L10n } from '../machines/types'
 import { SPEC } from '../machines/spec'
 import { interpCurve } from '../sim/drivetrain'
 import { useStore } from '../state/store'
+import { PHOTOS, commonsThumb, commonsPage } from '../content/photos'
 
 type Lang = 'he' | 'en'
 
@@ -145,6 +146,20 @@ export function DataSheet() {
       <div className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] text-slate-400">
         {(['published', 'derived', 'estimated'] as Provenance[]).map((p) => <ProvChip key={p} p={p} lang={lang} />)}
       </div>
+
+      {(PHOTOS[PROFILE.id] ?? []).length > 0 && (
+        <section className="mt-4">
+          <h3 className="mb-1 text-[12px] font-bold text-accent">{lang === 'he' ? 'תמונות אמיתיות' : 'Real photographs'}</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {PHOTOS[PROFILE.id].map((p) => (
+              <figure key={p.file} className="overflow-hidden rounded-lg border border-ink-700 bg-ink-800">
+                <a href={commonsPage(p.file)} target="_blank" rel="noreferrer"><img src={commonsThumb(p.file, 480)} alt={p[lang]} loading="lazy" className="aspect-[4/3] w-full object-cover" /></a>
+                <figcaption className="px-1.5 py-1 text-[10.5px] leading-tight text-slate-400">{p[lang]} · <span dir="ltr">{p.author}</span> · <a className="text-sky-400 hover:underline" href={commonsPage(p.file)} target="_blank" rel="noreferrer">{lang === 'he' ? 'רישיון' : 'licence'}</a></figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       {groups.map((g) => (
         <section key={g.title.en} className="mt-4">
